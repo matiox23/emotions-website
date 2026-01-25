@@ -27,9 +27,7 @@ interface Question {
   correctAnswer: number;
 }
 
-const emotionsData: Emotion[] = [
-  // Tus emociones aquí...
-];
+const emotionsData: Emotion[] = [];
 
 const questionsData: Question[] = [
   {
@@ -43,7 +41,6 @@ const questionsData: Question[] = [
     ],
     correctAnswer: 1,
   },
-  // Agrega más preguntas aquí...
 ];
 
 export default function ExamInterface() {
@@ -61,11 +58,8 @@ export default function ExamInterface() {
     "Iniciando detección..."
   );
   const [error, setError] = useState<string | null>(null);
-
-  // Nuevo estado para rastrear si el usuario ha salido de la pestaña
   const [hasUserLeft, setHasUserLeft] = useState(false);
 
-  // Simular detección de emociones cada vez que se detecta un rostro
   useEffect(() => {
     if (isFaceDetected) {
       const simulatedEmotions = emotionsData.map((emotion) => ({
@@ -76,32 +70,21 @@ export default function ExamInterface() {
     }
   }, [isFaceDetected]);
 
-  // Agregar listener para detectar cambio de pestaña
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        // La página se ha vuelto invisible
         if (isExamStarted && !isExamFinished) {
           setHasUserLeft(true);
-          alert("Has abandonado la pestaña durante el examen.");
-          // Aquí puedes agregar lógica adicional, como finalizar el examen o registrar el evento
-        }
-      } else {
-        // La página se ha vuelto visible nuevamente
-        if (isExamStarted && hasUserLeft) {
-          // Si deseas hacer algo cuando el usuario regresa
-          console.log("El usuario ha regresado a la pestaña.");
+          setIsExamFinished(true);
         }
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    // Limpiar el listener al desmontar el componente
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [isExamStarted, isExamFinished, hasUserLeft]);
+  }, [isExamStarted, isExamFinished]);
 
   const startExam = () => {
     if (isFaceDetected) {
@@ -146,16 +129,7 @@ export default function ExamInterface() {
   };
 
   if (isExamFinished) {
-    return (
-      <ResultComponent
-        score={score}
-        totalQuestions={questionsData.length}
-        onRetry={retryExam}
-      />
-    );
-  } else if (isExamStarted) {
     if (hasUserLeft) {
-      // Mostrar mensaje o finalizar el examen si el usuario ha salido
       return (
         <div className="flex items-center justify-center w-screen h-screen bg-blue-900">
           <Card className="w-5/6 bg-slate-100">
@@ -164,8 +138,8 @@ export default function ExamInterface() {
             </CardHeader>
             <CardContent>
               <p className="text-red-500">
-                Has abandonado la pestaña durante el examen. Tu examen ha sido
-                finalizado automáticamente.
+                Has cambiado de pestaña o minimizado la ventana durante el
+                examen. Tu examen ha sido cancelado automáticamente.
               </p>
               <Button
                 onClick={retryExam}
@@ -179,6 +153,14 @@ export default function ExamInterface() {
       );
     }
 
+    return (
+      <ResultComponent
+        score={score}
+        totalQuestions={questionsData.length}
+        onRetry={retryExam}
+      />
+    );
+  } else if (isExamStarted) {
     return (
       <div className="w-screen h-screen flex items-center justify-center bg-blue-900">
         <Card className="w-full max-w-5xl mx-auto">

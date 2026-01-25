@@ -22,8 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
-// Importamos la función loginUser
 import { loginUser } from "../services/auth";
 
 export default function LoginForm() {
@@ -32,6 +30,7 @@ export default function LoginForm() {
   const [userType, setUserType] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false); // Estado para el mensaje de éxito
   const navigate = useNavigate();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -44,19 +43,25 @@ export default function LoginForm() {
     }
 
     try {
-      // Llamamos a la función loginUser con las credenciales
-      await loginUser({
+      // Llamar al servicio de inicio de sesión
+      const userData = await loginUser({
         correo: email,
         password: password,
         tipo_usuario: userType,
       });
 
-      // Redirigimos al usuario según su tipo
-      if (userType === "estudiante") {
-        navigate("/exam");
-      } else {
-        navigate("/home");
-      }
+      // Almacenar el ID del usuario en el localStorage
+      localStorage.setItem("userId", userData.id.toString());
+
+      setIsSuccess(true); // Activa el mensaje de éxito
+      setError("");
+
+      // Redirigir después de un breve retraso para mostrar el mensaje de éxito
+      setTimeout(() => {
+        const route = userType === "estudiante" ? "/view-estudent" : "/home";
+        navigate(route);
+        setIsSuccess(false); // Reinicia el estado de éxito después de redirigir
+      }, 2000); // Espera 2 segundos antes de redirigir
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Error al iniciar sesión"
@@ -65,7 +70,7 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen w-screen flex items-center justify-center  bg-gradient-to-br from-blue-600 to-purple-600 p-4">
+    <div className="min-h-screen w-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-purple-600 p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -96,6 +101,17 @@ export default function LoginForm() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {/* Mensaje de éxito animado */}
+            {isSuccess && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                className="text-green-500 text-center mb-4"
+              >
+                ¡Inicio de sesión exitoso!
+              </motion.div>
+            )}
             <form onSubmit={handleLogin} className="space-y-4">
               {error && (
                 <div className="p-3 text-sm text-red-500 bg-red-100 border border-red-200 rounded-md">
@@ -148,9 +164,9 @@ export default function LoginForm() {
                     }
                   >
                     {showPassword ? (
-                      <EyeOff className="w-5 h-5 text-gray-500" /> //Click en ojo  tapado
+                      <EyeOff className="w-5 h-5 text-gray-500" />
                     ) : (
-                      <Eye className="w-5 h-5 text-gray-500" /> //Click en ojo normal
+                      <Eye className="w-5 h-5 text-gray-500" />
                     )}
                   </button>
                 </div>
@@ -187,7 +203,7 @@ export default function LoginForm() {
               className="w-full sm:w-1/2 bg-white text-black"
               onClick={() => navigate("/forgot-password")}
             >
-              ¿Olvidaste tu contraseña?
+              Cambiar Contraseña
             </Button>
           </CardFooter>
         </Card>

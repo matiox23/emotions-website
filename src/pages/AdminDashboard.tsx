@@ -9,11 +9,12 @@ import NotificationsTab from "./NotificationsTab.tsx";
 import AdminTab from "./AdminTab";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
-import CreateExamTab from "./CreateExamTab"; // Importar CreateExamTab
+import { useLocation } from "react-router-dom";
+import CrearExamen from "./CreateExam.tsx";
+import VerExamenes from "./ExamView";
+import EmocionesDetectadas from "./EmocionesDetectadas";
 
 export default function AdminDashboard() {
-  const navigate = useNavigate();
   const location = useLocation();
 
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -39,13 +40,6 @@ export default function AdminDashboard() {
     if (windowWidth < 1024) setIsSidebarOpen(false);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("authToken");
-    sessionStorage.removeItem("authToken");
-    navigate("/login");
-    closeSidebarIfMobile();
-  };
-
   return (
     <div className="flex flex-col lg:flex-row h-screen w-screen bg-gray-100">
       <Button
@@ -65,7 +59,7 @@ export default function AdminDashboard() {
         isOpen={isSidebarOpen}
         closeSidebarIfMobile={closeSidebarIfMobile}
         setActiveTab={setActiveTab}
-        handleLogout={handleLogout}
+        //handleLogout={handleLogout}
       />
 
       <main className="flex-1 p-4 md:p-6 overflow-auto">
@@ -90,7 +84,13 @@ export default function AdminDashboard() {
             <AdminTab />
           </TabsContent>
           <TabsContent value="createExam">
-            <CreateExamTab />
+            <CrearExamen />
+          </TabsContent>
+          <TabsContent value="verExamenes">
+            <VerExamenes />
+          </TabsContent>
+          <TabsContent value="EmocionesDetectadas">
+            <EmocionesDetectadas />
           </TabsContent>
         </Tabs>
       </main>

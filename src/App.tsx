@@ -6,6 +6,8 @@ import Register from "./pages/LoginEstudent";
 import { AuthProvider } from "./pages/auth/AuthContext";
 import AdminDashboard from "./pages/AdminDashboard";
 import Home from "./pages/home";
+import Component from "./pages/ChangePass";
+import ExamenesEstudiantes from "./pages/ViewEstudents";
 // import ProtectedRoute from "./pages/auth/ProtectedRoute"; // Importa el ProtectedRoute (lo crearemos en el siguiente paso)
 
 export default function App() {
@@ -18,6 +20,8 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/home" element={<AdminDashboard />} />
           <Route path="/exam" element={<ExamInterface />} />
+          <Route path="/forgot-password" element={<Component />} />
+          <Route path="/view-estudent" element={<ExamenesEstudiantes />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
