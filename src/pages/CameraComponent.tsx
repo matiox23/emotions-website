@@ -1,7 +1,11 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Camera, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useFaceMonitor } from "@/hooks/useFaceMonitor";
+
+const GAZE_TOAST_ID = "gaze-warning-camera-component";
 
 interface CameraComponentProps {
   onFaceDetected: (detected: boolean) => void;
@@ -50,60 +54,37 @@ export default function CameraComponent({
     setIsCameraActive(false);
     onFaceDetected(false);
     setDetectionStatus("Cámara desactivada");
+    toast.dismiss(GAZE_TOAST_ID);
   }, [onFaceDetected, setDetectionStatus]);
 
-  const detectFace = useCallback(async () => {
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-
-      // Establecer el tamaño del canvas para que coincida con el video
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-
-      const context = canvas.getContext("2d");
-
-      if (context) {
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        // TODO: reemplazar el mock de detección facial por una llamada real
-        // a analyzeEmotion() de src/services/analyzeEmotions con
-        // canvas.toDataURL("image/jpeg") como payload.
-
-        try {
-          setDetectionStatus("Analizando imagen...");
-          // Simular llamada a API con un retraso
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-
-          // Simular resultado de detección facial
-          const faceDetected = Math.random() > 0.2; // 80% de probabilidad de detectar un rostro
-          onFaceDetected(faceDetected);
-
-          if (faceDetected) {
-            setDetectionStatus("Rostro detectado.");
-          } else {
-            setDetectionStatus(
-              "No se detectó ningún rostro. Por favor, ajuste su posición."
-            );
-          }
-        } catch {
-          setDetectionStatus("Error en la detección. Reintentando...");
-          onFaceDetected(false);
-        }
-      }
-    }
-  }, [onFaceDetected, setDetectionStatus]);
+  const { isLoading, error: modelError, faceDetected } = useFaceMonitor({
+    videoRef,
+    canvasRef,
+    enabled: isCameraActive,
+    onLookAway: () => {
+      toast.warning("Debes mirar la pantalla", { id: GAZE_TOAST_ID });
+    },
+    onLookBack: () => {
+      toast.dismiss(GAZE_TOAST_ID);
+    },
+  });
 
   useEffect(() => {
-    let intervalId: NodeJS.Timeout | null = null;
-    if (isCameraActive) {
-      intervalId = setInterval(detectFace, 3000); // Cada 3 segundos
+    onFaceDetected(faceDetected);
+  }, [faceDetected, onFaceDetected]);
+
+  useEffect(() => {
+    if (!isCameraActive) return;
+    if (isLoading) {
+      setDetectionStatus("Cargando modelos de detección…");
+    } else if (faceDetected) {
+      setDetectionStatus("Rostro detectado.");
+    } else {
+      setDetectionStatus(
+        "No se detectó ningún rostro. Por favor, ajuste su posición."
+      );
     }
-    return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
-    };
-  }, [isCameraActive, detectFace]);
+  }, [isCameraActive, isLoading, faceDetected, setDetectionStatus]);
 
   return (
     <div className="space-y-4">
@@ -118,7 +99,10 @@ export default function CameraComponent({
           muted
           aria-label="Cámara de reconocimiento facial"
         />
-        <canvas ref={canvasRef} className="hidden" />
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 h-full w-full pointer-events-none"
+        />
         {!isCameraActive && (
           <div className="flex items-center justify-center h-full">
             <Camera
@@ -143,11 +127,11 @@ export default function CameraComponent({
         </AlertTitle>
         <AlertDescription>{detectionStatus}</AlertDescription>
       </Alert>
-      {error && (
+      {(error || modelError) && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{error ?? modelError}</AlertDescription>
         </Alert>
       )}
     </div>

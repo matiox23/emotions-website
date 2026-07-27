@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -20,7 +21,10 @@ import { getAllExams, Exam } from "@/services/getExams";
 import { enviarRespuestas, ResultadoRequest } from "@/services/sendResults";
 import { format } from "date-fns";
 import { analyzeEmotion } from "@/services/analyzeEmotions";
+import { useFaceMonitor } from "@/hooks/useFaceMonitor";
 import { useAuth } from "./auth/useAuth";
+
+const GAZE_TOAST_ID = "gaze-warning-get-exams-student";
 
 interface Respuesta {
   preguntaId: number;
@@ -40,7 +44,20 @@ export default function VerExamenes() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const captureInterval = useRef<NodeJS.Timeout | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const { user } = useAuth();
+
+  useFaceMonitor({
+    videoRef,
+    canvasRef: maskCanvasRef,
+    enabled: isCameraOn,
+    onLookAway: () => {
+      toast.warning("Debes mirar la pantalla", { id: GAZE_TOAST_ID });
+    },
+    onLookBack: () => {
+      toast.dismiss(GAZE_TOAST_ID);
+    },
+  });
 
   // Estado para el modal de resultado
   const [showResultModal, setShowResultModal] = useState(false);
@@ -161,6 +178,7 @@ export default function VerExamenes() {
     stream?.getTracks().forEach((track) => track.stop());
     setStream(null);
     setIsCameraOn(false);
+    toast.dismiss(GAZE_TOAST_ID);
   };
 
   const captureImage = async () => {
@@ -306,6 +324,10 @@ export default function VerExamenes() {
                       }
                     }}
                     className="w-full h-64 bg-black rounded-md"
+                  />
+                  <canvas
+                    ref={maskCanvasRef}
+                    className="absolute inset-0 h-64 w-full pointer-events-none"
                   />
                   <Button
                     variant="destructive"
