@@ -76,11 +76,11 @@ export default function ResultadosUsuario() {
 
   return (
     <div className="p-4">
-      <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">
+      <h2 className="text-2xl font-bold text-center mb-6 text-foreground">
         Resultados del Estudiante
       </h2>
       {resultados.length === 0 ? (
-        <p className="text-gray-600 text-center">
+        <p className="text-muted-foreground text-center">
           No hay resultados disponibles.
         </p>
       ) : (

@@ -6,6 +6,7 @@ import Pagination from "@/components/Pagination";
 import PieChartCard from "./PieChartCard";
 import EmotionChartCard from "./EmotionChartCard";
 import { motion } from "framer-motion";
+import { Users, UserRound, Smile, type LucideIcon } from "lucide-react";
 import { getAllStudents, Student } from "@/services/getAllStudents";
 import { getAllEmotions, EmotionResponse } from "@/services/getEmotions";
 
@@ -106,19 +107,32 @@ export default function DashboardTab() {
       animate="visible"
       transition={{ staggerChildren: 0.1 }}
     >
-      {[
-        { title: "Total estudiantes", value: totalStudents },
-        { title: "Hombres", value: maleStudents },
-        { title: "Mujeres", value: femaleStudents },
-        { title: "Emoción más relevante", value: mostRelevantEmotion },
-      ].map((stat, index) => (
+      {(
+        [
+          { title: "Total estudiantes", value: totalStudents, icon: Users },
+          { title: "Hombres", value: maleStudents, icon: UserRound },
+          { title: "Mujeres", value: femaleStudents, icon: UserRound },
+          {
+            title: "Emoción más relevante",
+            value: mostRelevantEmotion,
+            icon: Smile,
+          },
+        ] satisfies { title: string; value: string | number; icon: LucideIcon }[]
+      ).map((stat, index) => (
         <motion.div key={index} variants={cardVariants}>
           <Card className="hover:shadow-lg transition-shadow duration-300">
-            <CardHeader>
-              <CardTitle>{stat.title}</CardTitle>
+            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {stat.title}
+              </CardTitle>
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
+                <stat.icon className="h-4 w-4 text-primary" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <div className="text-3xl font-bold tracking-tight">
+                {stat.value}
+              </div>
             </CardContent>
           </Card>
         </motion.div>
@@ -146,7 +160,7 @@ export default function DashboardTab() {
                 <motion.li
                   key={student.id}
                   whileHover={{ scale: 1.05 }}
-                  className="flex justify-between p-2 rounded-md transition-colors duration-300 hover:bg-blue-50"
+                  className="flex justify-between p-2 rounded-md transition-colors duration-300 hover:bg-accent"
                 >
                   <span className="font-medium">
                     {student.nombre} {student.apellido}

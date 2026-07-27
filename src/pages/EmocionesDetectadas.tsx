@@ -55,7 +55,7 @@ export default function EmocionesDetectadas() {
   };
 
   const renderDetails = (emotion: EmotionResponse) => (
-    <ul className="ml-4 list-disc text-gray-700">
+    <ul className="ml-4 list-disc text-muted-foreground">
       <li>Angry: {emotion.angry.toFixed(2)}%</li>
       <li>Disgust: {emotion.disgust.toFixed(2)}%</li>
       <li>Fear: {emotion.fear.toFixed(2)}%</li>

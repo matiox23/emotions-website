@@ -131,20 +131,17 @@ export default function ExamInterface() {
   if (isExamFinished) {
     if (hasUserLeft) {
       return (
-        <div className="flex items-center justify-center w-screen h-screen bg-blue-900">
-          <Card className="w-5/6 bg-slate-100">
+        <div className="flex items-center justify-center w-screen h-screen bg-primary">
+          <Card className="w-5/6 bg-muted">
             <CardHeader>
               <CardTitle>Examen Finalizado</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-red-500">
+              <p className="text-destructive">
                 Has cambiado de pestaña o minimizado la ventana durante el
                 examen. Tu examen ha sido cancelado automáticamente.
               </p>
-              <Button
-                onClick={retryExam}
-                className="mt-4 bg-gray-500 hover:bg-gray-600 text-white"
-              >
+              <Button onClick={retryExam} variant="secondary" className="mt-4">
                 Volver a Intentar
               </Button>
             </CardContent>
@@ -162,7 +159,7 @@ export default function ExamInterface() {
     );
   } else if (isExamStarted) {
     return (
-      <div className="w-screen h-screen flex items-center justify-center bg-blue-900">
+      <div className="w-screen h-screen flex items-center justify-center bg-primary">
         <Card className="w-full max-w-5xl mx-auto">
           <CardHeader>
             <CardTitle>Examen de Arquitectura Empresarial</CardTitle>
@@ -172,14 +169,14 @@ export default function ExamInterface() {
           </CardHeader>
           <CardContent className="flex flex-col h-full">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-grow">
-              <div className="md:col-span-2 space-y-4">
+              <div className="md:col-span-2 flex flex-col gap-4">
                 <QuestionComponent
                   question={questionsData[currentQuestionIndex]}
                   answer={answers[currentQuestionIndex]}
                   onAnswerChange={handleAnswerChange}
                 />
               </div>
-              <div className="space-y-4">
+              <div className="flex flex-col gap-4">
                 <CameraComponent
                   onFaceDetected={setIsFaceDetected}
                   isFaceDetected={isFaceDetected}
@@ -200,7 +197,7 @@ export default function ExamInterface() {
             {currentQuestionIndex === questionsData.length - 1 ? (
               <Button
                 onClick={submitExam}
-                className="bg-green-600 hover:bg-green-700"
+                className="bg-emerald-600 hover:bg-emerald-700"
                 disabled={answers[currentQuestionIndex] === -1}
               >
                 Enviar Examen
@@ -219,11 +216,11 @@ export default function ExamInterface() {
     );
   } else {
     return (
-      <div className="flex items-center justify-center w-screen h-screen bg-blue-900">
-        <Card className="w-5/6 bg-slate-100">
+      <div className="flex items-center justify-center w-screen h-screen bg-primary">
+        <Card className="w-5/6 bg-muted">
           <CardHeader>
             <CardTitle>Examen de Arquitectura Empresarial</CardTitle>
-            <CardDescription className="text-slate-950">
+            <CardDescription>
               Asegúrese de que su rostro sea visible para iniciar el examen
             </CardDescription>
           </CardHeader>
@@ -244,11 +241,12 @@ export default function ExamInterface() {
               <Button
                 onClick={startExam}
                 disabled={!isFaceDetected}
-                className="w-full max-w-xs bg-gray-500 hover:bg-gray-600 text-white"
+                variant="secondary"
+                className="w-full max-w-xs"
               >
                 Iniciar Examen
               </Button>
-              {error && <p className="text-red-500 mt-4">{error}</p>}
+              {error && <p className="text-destructive mt-4">{error}</p>}
             </div>
           </CardContent>
         </Card>

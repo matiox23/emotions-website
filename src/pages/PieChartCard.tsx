@@ -22,7 +22,7 @@ export default function PieChartCard({
     { name: "Mujeres", value: femaleStudents },
   ];
 
-  const COLORS = ["#3b82f6", "#ec4899"]; // Azul y rosa
+  const COLORS = ["#4F46E5", "#7C3AED"]; // Indigo y violeta
 
   return (
     <Card>
@@ -77,8 +77,8 @@ export default function PieChartCard({
             </PieChart>
           </ResponsiveContainer>
         </div>
-        <hr className="my-4 w-full border-gray-300" />
-        <p className="text-gray-600 font-medium text-base">
+        <hr className="my-4 w-full border-border" />
+        <p className="text-muted-foreground font-medium text-base">
           Total Estudiantes: {maleStudents + femaleStudents}
         </p>
       </CardContent>

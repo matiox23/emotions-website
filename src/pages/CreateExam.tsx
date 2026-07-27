@@ -4,7 +4,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import {
   crearExamen,
@@ -143,7 +146,7 @@ export default function CrearExamenForm() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="flex flex-col items-center bg-gradient-to-br p-4 min-h-screen"
+      className="flex flex-col items-center p-4 min-h-screen"
     >
       <Card className="w-full max-w-3xl">
         <CardHeader>
@@ -153,21 +156,21 @@ export default function CrearExamenForm() {
         </CardHeader>
         <CardContent>
           {success && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-green-500 text-center mb-4"
-            >
-              ¡Examen creado con éxito!
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <Alert variant="success" className="mb-4">
+                <AlertDescription>¡Examen creado con éxito!</AlertDescription>
+              </Alert>
             </motion.div>
           )}
           {errors.general && (
-            <div className="text-red-500 bg-red-100 border border-red-300 rounded p-2 mb-4">
-              Error al crear el examen. Verifica los campos.
-            </div>
+            <Alert variant="destructive" className="mb-4">
+              <AlertDescription>
+                Error al crear el examen. Verifica los campos.
+              </AlertDescription>
+            </Alert>
           )}
           <form onSubmit={handleSubmit}>
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
               <div>
                 <Label htmlFor="titulo">Título del Examen</Label>
                 <Input
@@ -175,11 +178,11 @@ export default function CrearExamenForm() {
                   type="text"
                   value={titulo}
                   onChange={(e) => setTitulo(e.target.value)}
-                  className={errors.titulo ? "border-red-500" : ""}
+                  aria-invalid={errors.titulo}
                   minLength={3}
                 />
                 {errors.titulo && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-destructive text-sm">
                     Este campo es obligatorio.
                   </p>
                 )}
@@ -191,11 +194,11 @@ export default function CrearExamenForm() {
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
-                  className={errors.descripcion ? "border-red-500" : ""}
+                  aria-invalid={errors.descripcion}
                   minLength={3}
                 />
                 {errors.descripcion && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-destructive text-sm">
                     Este campo es obligatorio.
                   </p>
                 )}
@@ -209,8 +212,10 @@ export default function CrearExamenForm() {
 
                     <Button
                       type="button"
+                      variant="destructive"
+                      size="sm"
                       onClick={() => handleDeletePregunta(preguntaIndex)}
-                      className="bg-red-500 text-white hover:bg-red-600 py-1 px-2 rounded-md text-sm mb-2"
+                      className="mb-2"
                     >
                       Eliminar Pregunta
                     </Button>
@@ -222,28 +227,25 @@ export default function CrearExamenForm() {
                     onChange={(e) =>
                       handlePreguntaChange(preguntaIndex, e.target.value)
                     }
-                    className={
-                      errors[`pregunta-${preguntaIndex}`]
-                        ? "border-red-500"
-                        : ""
-                    }
+                    aria-invalid={errors[`pregunta-${preguntaIndex}`]}
                   />
                   {errors[`pregunta-${preguntaIndex}`] && (
-                    <p className="text-red-500 text-sm">
+                    <p className="text-destructive text-sm">
                       Este campo es obligatorio.
                     </p>
                   )}
                   {errors[`pregunta-${preguntaIndex}-sin-correcta`] && (
-                    <p className="text-red-500 text-sm">
+                    <p className="text-destructive text-sm">
                       Debe marcar al menos una opción como correcta.
                     </p>
                   )}
                   {pregunta.opciones_respuesta.map((opcion, opcionIndex) => (
                     <div
                       key={opcionIndex}
-                      className={`flex items-center justify-between space-x-2 mt-2 ${
-                        opcion.es_correcta ? "bg-green-100" : ""
-                      }`}
+                      className={cn(
+                        "flex items-center justify-between gap-2 mt-2 p-2 rounded-md",
+                        opcion.es_correcta && "bg-success/10"
+                      )}
                     >
                       <Input
                         minLength={3}
@@ -258,33 +260,31 @@ export default function CrearExamenForm() {
                             e.target.value
                           )
                         }
-                        className={
+                        aria-invalid={
                           errors[
                             `pregunta-${preguntaIndex}-opcion-${opcionIndex}`
                           ]
-                            ? "border-red-500"
-                            : ""
                         }
                       />
-                      <div className="flex items-center space-x-2">
-                        <Label className="text-sm">Correcta</Label>
-                        <Input
-                          type="checkbox"
+                      <Label className="flex items-center gap-2 whitespace-nowrap text-sm">
+                        <Checkbox
                           checked={opcion.es_correcta}
-                          onChange={() =>
+                          onCheckedChange={() =>
                             handleCorrectOptionChange(
                               preguntaIndex,
                               opcionIndex
                             )
                           }
                         />
-                      </div>
+                        Correcta
+                      </Label>
                       <Button
                         type="button"
+                        variant="destructive"
+                        size="sm"
                         onClick={() =>
                           handleDeleteOption(preguntaIndex, opcionIndex)
                         }
-                        className="bg-red-500 text-white hover:bg-red-600 py-1 px-2 rounded-md text-sm"
                       >
                         Eliminar Opción
                       </Button>
@@ -292,8 +292,10 @@ export default function CrearExamenForm() {
                   ))}
                   <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleAddOption(preguntaIndex)}
-                    className="mt-2 bg-gray-100 text-black hover:bg-gray-200 rounded-md py-2 px-4"
+                    className="mt-2"
                   >
                     Agregar Opción
                   </Button>
@@ -301,14 +303,15 @@ export default function CrearExamenForm() {
               ))}
               <Button
                 type="button"
+                variant="outline"
                 onClick={handleAddPregunta}
-                className="mt-4 bg-blue-500 text-white hover:bg-blue-600 rounded-md py-2 px-4 mx-auto"
+                className="mt-4 mx-auto"
               >
                 Agregar Pregunta
               </Button>
               <Button
                 type="submit"
-                className="mt-4 bg-blue-600 text-white hover:bg-blue-700 rounded-md py-2 px-4 flex items-center justify-center mx-auto"
+                className="mt-4 mx-auto"
                 disabled={isLoading}
               >
                 {isLoading ? "Creando..." : "Crear Examen"}

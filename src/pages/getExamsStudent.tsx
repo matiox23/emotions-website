@@ -205,7 +205,7 @@ export default function VerExamenes() {
             </DialogTitle>
             <DialogDescription>
               Tu puntaje obtenido es:{" "}
-              <span className="font-bold text-blue-600">{resultScore}%</span>
+              <span className="font-bold text-primary">{resultScore}%</span>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="sm:justify-center">
@@ -225,8 +225,8 @@ export default function VerExamenes() {
             </CardHeader>
             <CardContent>
               <h3 className="text-xl font-bold">{selectedExam.titulo}</h3>
-              <p className="text-gray-600">{selectedExam.descripcion}</p>
-              <p className="text-sm text-gray-500">
+              <p className="text-muted-foreground">{selectedExam.descripcion}</p>
+              <p className="text-sm text-muted-foreground">
                 Fecha de creación:{" "}
                 {format(new Date(selectedExam.fecha_creacion), "dd/MM/yyyy")}
               </p>
@@ -341,7 +341,7 @@ export default function VerExamenes() {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             ) : currentExams.length === 0 ? (
-              <p className="text-gray-500 text-center py-6">
+              <p className="text-muted-foreground text-center py-6">
                 No hay exámenes creados.
               </p>
             ) : (
@@ -350,16 +350,16 @@ export default function VerExamenes() {
                   <li key={examen.id}>
                     <Card
                       onClick={() => handleExamClick(examen)}
-                      className="cursor-pointer hover:bg-gray-100 transition-colors"
+                      className="cursor-pointer hover:bg-accent transition-colors"
                     >
                       <CardContent className="p-4">
                         <h3 className="text-lg font-bold">{examen.titulo}</h3>
-                        <p className="text-gray-600">{examen.descripcion}</p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-muted-foreground">{examen.descripcion}</p>
+                        <p className="text-sm text-muted-foreground">
                           Fecha de creación:{" "}
                           {format(new Date(examen.fecha_creacion), "dd/MM/yyyy")}
                         </p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-muted-foreground">
                           Número de preguntas: {examen.preguntas.length}
                         </p>
                       </CardContent>

@@ -56,7 +56,7 @@ export default function ChangePassword() {
   };
 
   return (
-    <div className="min-h-screen w-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-purple-600 p-4">
+    <div className="min-h-screen w-screen flex items-center justify-center bg-gradient-to-br from-indigo-600 to-violet-600 p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -74,7 +74,7 @@ export default function ChangePassword() {
                   stiffness: 260,
                   damping: 20,
                 }}
-                className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center"
+                className="w-16 h-16 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full flex items-center justify-center"
               >
                 <Lock className="w-8 h-8 text-white" />
               </motion.div>
@@ -92,7 +92,7 @@ export default function ChangePassword() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="text-green-500 text-center mb-4"
+                className="text-success text-center mb-4"
               >
                 ¡Contraseña cambiada con éxito!
               </motion.div>
@@ -108,7 +108,7 @@ export default function ChangePassword() {
                 <Label htmlFor="email">Correo Electrónico</Label>
                 <div className="relative">
                   <Mail
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
                     size={18}
                   />
                   <Input
@@ -126,7 +126,7 @@ export default function ChangePassword() {
                 <Label htmlFor="old-password">Contraseña Antigua</Label>
                 <div className="relative">
                   <Lock
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
                     size={18}
                   />
                   <Input
@@ -142,7 +142,7 @@ export default function ChangePassword() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setShowOldPassword(!showOldPassword)}
-                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
                     aria-label={
                       showOldPassword
                         ? "Ocultar contraseña antigua"
@@ -157,7 +157,7 @@ export default function ChangePassword() {
                 <Label htmlFor="new-password">Nueva Contraseña</Label>
                 <div className="relative">
                   <Lock
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
                     size={18}
                   />
                   <Input
@@ -173,7 +173,7 @@ export default function ChangePassword() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
                     aria-label={
                       showNewPassword
                         ? "Ocultar nueva contraseña"
@@ -184,7 +184,7 @@ export default function ChangePassword() {
                   </Button>
                 </div>
               </div>
-              <Button type="submit" className="w-full bg-blue-900">
+              <Button type="submit" className="w-full">
                 Cambiar Contraseña
               </Button>
             </form>
@@ -192,7 +192,7 @@ export default function ChangePassword() {
           <CardFooter>
             <Button
               variant="link"
-              className="w-full bg-white text-black"
+              className="w-full"
               onClick={() => window.history.back()}
             >
               Volver

@@ -23,7 +23,7 @@ export default function Pagination({
       >
         Anterior
       </Button>
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-muted-foreground">
         Página {currentPage} de {totalPages}
       </p>
       <Button

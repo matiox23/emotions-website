@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -25,19 +26,16 @@ export default class ErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div className="min-h-screen w-screen flex flex-col items-center justify-center gap-4 bg-gray-50 text-center p-4">
-          <h1 className="text-2xl font-bold text-gray-800">
+        <div className="min-h-screen w-screen flex flex-col items-center justify-center gap-4 bg-muted/30 text-center p-4">
+          <h1 className="text-2xl font-bold text-foreground">
             Algo salió mal
           </h1>
-          <p className="text-gray-600">
+          <p className="text-muted-foreground">
             Ocurrió un error inesperado. Intenta recargar la página.
           </p>
-          <button
-            onClick={() => window.location.assign("/")}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-          >
+          <Button onClick={() => window.location.assign("/")}>
             Volver al inicio
-          </button>
+          </Button>
         </div>
       );
     }

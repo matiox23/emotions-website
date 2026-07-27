@@ -16,7 +16,7 @@ const ExamenesEstudiantes = lazy(() => import("./pages/ViewEstudents"));
 function RouteFallback() {
   return (
     <div className="min-h-screen w-screen flex items-center justify-center">
-      <p className="text-gray-500">Cargando…</p>
+      <p className="text-muted-foreground">Cargando…</p>
     </div>
   );
 }

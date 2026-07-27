@@ -20,20 +20,22 @@ export default function QuestionComponent({
   onAnswerChange,
 }: QuestionComponentProps) {
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <h3 className="text-lg font-semibold mb-2">{question.text}</h3>
       <RadioGroup
         value={answer !== -1 ? answer.toString() : ""}
         onValueChange={onAnswerChange}
-        className="space-y-2"
+        className="gap-2"
       >
         {question.options.map((option, index) => {
           const isSelected = answer === index;
           return (
             <div
               key={index}
-              className={`flex items-center space-x-2 p-3 rounded-md cursor-pointer ${
-                isSelected ? "bg-blue-500 text-white" : "bg-slate-100"
+              className={`flex items-center gap-2 p-3 rounded-md cursor-pointer ${
+                isSelected
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted"
               }`}
               onClick={() => onAnswerChange(index.toString())}
             >

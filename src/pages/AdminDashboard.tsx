@@ -1,89 +1,76 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import Sidebar from "./Sidebar";
+import {
+  SidebarProvider,
+  SidebarInset,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+import AppSidebar from "./Sidebar";
 import DashboardTab from "./DashboardTab";
 import StudentsTab from "./StudentsTab";
 import EvaluationTab from "./EvaluationTab";
 import NotificationsTab from "./NotificationsTab.tsx";
 import AdminTab from "./AdminTab";
-import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
 import CrearExamen from "./CreateExam.tsx";
 import VerExamenes from "./ExamView";
 import EmocionesDetectadas from "./EmocionesDetectadas";
 
+const TAB_TITLES: Record<string, string> = {
+  dashboard: "Dashboard",
+  students: "Estudiantes",
+  evaluation: "Ver Resultados",
+  notifications: "Notificaciones",
+  admin: "Administrador",
+  createExam: "Crear Exámenes",
+  verExamenes: "Ver Exámenes",
+  EmocionesDetectadas: "Ver Emociones",
+};
+
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [windowWidth, setWindowWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 0
-  );
-
-  useEffect(() => {
-    const handleResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  const toggleSidebar = () => setIsSidebarOpen((open) => !open);
-  const closeSidebarIfMobile = useCallback(() => {
-    if (windowWidth < 1024) setIsSidebarOpen(false);
-  }, [windowWidth]);
 
   return (
-    <div className="flex flex-col lg:flex-row h-screen w-screen bg-gray-100">
-      <Button
-        variant="ghost"
-        className="lg:hidden fixed top-4 left-4 z-50"
-        onClick={toggleSidebar}
-        aria-label={isSidebarOpen ? "Cerrar menú" : "Abrir menú"}
-      >
-        {isSidebarOpen ? (
-          <X className="h-6 w-6" />
-        ) : (
-          <Menu className="h-6 w-6" />
-        )}
-      </Button>
-
-      <Sidebar
-        isOpen={isSidebarOpen}
-        closeSidebarIfMobile={closeSidebarIfMobile}
-        setActiveTab={setActiveTab}
-      />
-
-      <main className="flex-1 p-4 md:p-6 overflow-auto">
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="space-y-6"
-        >
-          <TabsContent value="dashboard">
-            <DashboardTab />
-          </TabsContent>
-          <TabsContent value="students">
-            <StudentsTab />
-          </TabsContent>
-          <TabsContent value="evaluation">
-            <EvaluationTab />
-          </TabsContent>
-          <TabsContent value="notifications">
-            <NotificationsTab />
-          </TabsContent>
-          <TabsContent value="admin">
-            <AdminTab />
-          </TabsContent>
-          <TabsContent value="createExam">
-            <CrearExamen />
-          </TabsContent>
-          <TabsContent value="verExamenes">
-            <VerExamenes />
-          </TabsContent>
-          <TabsContent value="EmocionesDetectadas">
-            <EmocionesDetectadas />
-          </TabsContent>
-        </Tabs>
-      </main>
-    </div>
+    <SidebarProvider>
+      <AppSidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <SidebarInset>
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+          <SidebarTrigger />
+          <Separator orientation="vertical" className="h-4" />
+          <h1 className="text-sm font-medium">
+            {TAB_TITLES[activeTab] ?? "Panel"}
+          </h1>
+        </header>
+        <main className="flex-1 overflow-auto p-4 md:p-6 bg-muted/30">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsContent value="dashboard">
+              <DashboardTab />
+            </TabsContent>
+            <TabsContent value="students">
+              <StudentsTab />
+            </TabsContent>
+            <TabsContent value="evaluation">
+              <EvaluationTab />
+            </TabsContent>
+            <TabsContent value="notifications">
+              <NotificationsTab />
+            </TabsContent>
+            <TabsContent value="admin">
+              <AdminTab />
+            </TabsContent>
+            <TabsContent value="createExam">
+              <CrearExamen />
+            </TabsContent>
+            <TabsContent value="verExamenes">
+              <VerExamenes />
+            </TabsContent>
+            <TabsContent value="EmocionesDetectadas">
+              <EmocionesDetectadas />
+            </TabsContent>
+          </Tabs>
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

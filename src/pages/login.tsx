@@ -75,7 +75,7 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen w-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-purple-600 p-4">
+    <div className="min-h-screen w-screen flex items-center justify-center bg-gradient-to-br from-indigo-600 to-violet-600 p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -93,7 +93,7 @@ export default function LoginForm() {
                   stiffness: 260,
                   damping: 20,
                 }}
-                className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center"
+                className="w-16 h-16 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full flex items-center justify-center"
               >
                 <User className="w-8 h-8 text-white" />
               </motion.div>
@@ -112,7 +112,7 @@ export default function LoginForm() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="text-green-500 text-center mb-4"
+                className="text-success text-center mb-4"
               >
                 ¡Inicio de sesión exitoso!
               </motion.div>
@@ -129,7 +129,7 @@ export default function LoginForm() {
                 </Label>
                 <div className="relative">
                   <Mail
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
                     size={18}
                   />
                   <Input
@@ -149,7 +149,7 @@ export default function LoginForm() {
                 </Label>
                 <div className="relative">
                   <Lock
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
                     size={18}
                   />
                   <Input
@@ -165,7 +165,7 @@ export default function LoginForm() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
                     aria-label={
                       showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
                     }

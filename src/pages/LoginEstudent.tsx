@@ -191,7 +191,7 @@ const Register: React.FC = () => {
   };
 
   return (
-    <div className="w-screen h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-purple-600 p-4">
+    <div className="w-screen h-screen flex items-center justify-center bg-gradient-to-br from-indigo-600 to-violet-600 p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -200,13 +200,13 @@ const Register: React.FC = () => {
       >
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl font-bold text-center text-blue-800">
+            <CardTitle className="text-2xl font-bold text-center text-primary">
               Registro de Usuarios
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isSuccess && (
-              <Alert className="mb-4 border-green-500/50 text-green-600">
+              <Alert variant="success" className="mb-4">
                 <AlertDescription>¡Registro exitoso!</AlertDescription>
               </Alert>
             )}
@@ -244,7 +244,7 @@ const Register: React.FC = () => {
                       aria-invalid={!!fieldErrors.name}
                     />
                     {fieldErrors.name && (
-                      <p className="text-red-500 text-sm">{fieldErrors.name}</p>
+                      <p className="text-destructive text-sm">{fieldErrors.name}</p>
                     )}
                   </div>
 
@@ -262,7 +262,7 @@ const Register: React.FC = () => {
                       aria-invalid={!!fieldErrors.lastName}
                     />
                     {fieldErrors.lastName && (
-                      <p className="text-red-500 text-sm">
+                      <p className="text-destructive text-sm">
                         {fieldErrors.lastName}
                       </p>
                     )}
@@ -285,7 +285,7 @@ const Register: React.FC = () => {
                       aria-invalid={!!fieldErrors.email}
                     />
                     {fieldErrors.email && (
-                      <p className="text-red-500 text-sm">
+                      <p className="text-destructive text-sm">
                         {fieldErrors.email}
                       </p>
                     )}
@@ -312,7 +312,7 @@ const Register: React.FC = () => {
                       </SelectContent>
                     </Select>
                     {fieldErrors.sexo && (
-                      <p className="text-red-500 text-sm">
+                      <p className="text-destructive text-sm">
                         {fieldErrors.sexo}
                       </p>
                     )}
@@ -339,7 +339,7 @@ const Register: React.FC = () => {
                       </SelectContent>
                     </Select>
                     {fieldErrors.tipo_usuario && (
-                      <p className="text-red-500 text-sm">
+                      <p className="text-destructive text-sm">
                         {fieldErrors.tipo_usuario}
                       </p>
                     )}
@@ -370,7 +370,7 @@ const Register: React.FC = () => {
                         variant="ghost"
                         size="icon"
                         onClick={togglePasswordVisibility}
-                        className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
+                        className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
                         aria-label={
                           showPassword
                             ? "Ocultar contraseña"
@@ -381,7 +381,7 @@ const Register: React.FC = () => {
                       </Button>
                     </div>
                     {fieldErrors.password && (
-                      <p className="text-red-500 text-sm">
+                      <p className="text-destructive text-sm">
                         {fieldErrors.password}
                       </p>
                     )}
@@ -407,7 +407,7 @@ const Register: React.FC = () => {
                         variant="ghost"
                         size="icon"
                         onClick={toggleRepeatPasswordVisibility}
-                        className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
+                        className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
                         aria-label={
                           showRepeatPassword
                             ? "Ocultar contraseña"
@@ -418,7 +418,7 @@ const Register: React.FC = () => {
                       </Button>
                     </div>
                     {fieldErrors.repeatPassword && (
-                      <p className="text-red-500 text-sm">
+                      <p className="text-destructive text-sm">
                         {fieldErrors.repeatPassword}
                       </p>
                     )}

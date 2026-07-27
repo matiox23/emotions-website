@@ -107,7 +107,7 @@ export default function CameraComponent({
 
   return (
     <div className="space-y-4">
-      <div className="aspect-video bg-gray-300 rounded-lg overflow-hidden relative">
+      <div className="aspect-video bg-muted rounded-lg overflow-hidden relative">
         <video
           ref={videoRef}
           className={`w-full h-full object-cover ${
@@ -122,7 +122,7 @@ export default function CameraComponent({
         {!isCameraActive && (
           <div className="flex items-center justify-center h-full">
             <Camera
-              className="h-24 w-24 text-gray-400"
+              className="h-24 w-24 text-muted-foreground"
               aria-label="Cámara inactiva"
             />
           </div>
@@ -130,7 +130,7 @@ export default function CameraComponent({
       </div>
       <Button
         size="lg"
-        className="w-full px-8 bg-blue-600 hover:bg-blue-700 text-white"
+        className="w-full px-8"
         onClick={isCameraActive ? stopCamera : startCamera}
         aria-label={isCameraActive ? "Detener cámara" : "Iniciar cámara"}
       >

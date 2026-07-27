@@ -76,11 +76,11 @@ export default function StudentsTab() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="flex flex-col gap-6 p-6 bg-gray-50 min-h-screen"
+      className="flex flex-col gap-6 p-6 bg-muted/30 min-h-screen"
     >
       <motion.h2
         variants={itemVariants}
-        className="text-3xl font-bold text-customBlue"
+        className="text-3xl font-bold text-primary"
       >
         Estudiantes Registrados
       </motion.h2>
@@ -97,7 +97,7 @@ export default function StudentsTab() {
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-gray-100 hover:bg-gray-100">
+                  <TableRow className="bg-muted hover:bg-muted">
                     <TableHead>Código Estudiante</TableHead>
                     <TableHead>Nombre Completo</TableHead>
                     <TableHead>Correo Electrónico</TableHead>

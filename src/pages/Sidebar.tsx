@@ -1,6 +1,17 @@
 import { memo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,16 +32,30 @@ import {
   Bell,
   LogOut,
   ClipboardCheck,
+  PenTool,
+  type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "./auth/useAuth";
 
-interface SidebarProps {
-  isOpen: boolean;
-  closeSidebarIfMobile: () => void; // Función para cerrar la barra lateral en móvil
-  setActiveTab: (tab: string) => void; // Función para cambiar la pestaña activa
+interface AppSidebarProps {
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
 }
 
-function Sidebar({ isOpen, closeSidebarIfMobile, setActiveTab }: SidebarProps) {
+const PANEL_ITEMS: { tab: string; label: string; icon: LucideIcon }[] = [
+  { tab: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { tab: "students", label: "Estudiantes", icon: Users },
+  { tab: "evaluation", label: "Ver Resultados", icon: ClipboardList },
+  { tab: "notifications", label: "Notificaciones", icon: Bell },
+];
+
+const EXAM_ITEMS: { tab: string; label: string; icon: LucideIcon }[] = [
+  { tab: "createExam", label: "Crear Exámenes", icon: ClipboardCheck },
+  { tab: "verExamenes", label: "Ver Exámenes", icon: List },
+  { tab: "EmocionesDetectadas", label: "Ver Emociones", icon: Smile },
+];
+
+function AppSidebar({ activeTab, setActiveTab }: AppSidebarProps) {
   const { logout } = useAuth();
   const navigate = useNavigate();
 
@@ -40,116 +65,83 @@ function Sidebar({ isOpen, closeSidebarIfMobile, setActiveTab }: SidebarProps) {
   };
 
   return (
-    <aside
-      className={`${
-        isOpen ? "translate-x-0" : "-translate-x-full"
-      } lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-40 w-64 bg-gradient-to-b from-[#1E3A8A] to-[#1E40AF] text-white p-6 overflow-y-auto transition-transform duration-300 ease-in-out`}
-    >
-      <nav className="flex flex-col gap-8">
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-[#E0F2FE] hover:bg-[#2563EB] hover:text-white bg-gray-800"
-          onClick={() => {
-            setActiveTab("dashboard");
-            closeSidebarIfMobile();
-          }}
-        >
-          <LayoutDashboard className="mr-2 h-4 w-4 text-[#BFDBFE]" /> Dashboard
-        </Button>
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-[#E0F2FE] hover:bg-[#2563EB] hover:text-white bg-gray-800"
-          onClick={() => {
-            setActiveTab("students");
-            closeSidebarIfMobile();
-          }}
-        >
-          <Users className="mr-2 h-4 w-4 text-[#BFDBFE]" /> Estudiantes
-        </Button>
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-[#E0F2FE] hover:bg-[#2563EB] hover:text-white bg-gray-800"
-          onClick={() => {
-            setActiveTab("evaluation");
-            closeSidebarIfMobile();
-          }}
-        >
-          <ClipboardList className="mr-2 h-4 w-4 text-[#BFDBFE]" /> Ver
-          Resultados
-        </Button>
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-[#E0F2FE] hover:bg-[#2563EB] hover:text-white bg-gray-800"
-          onClick={() => {
-            setActiveTab("notifications");
-            closeSidebarIfMobile();
-          }}
-        >
-          <Bell className="mr-2 h-4 w-4 text-[#BFDBFE]" /> Notificaciones
-        </Button>
+    <Sidebar>
+      <SidebarHeader>
+        <div className="flex items-center gap-2 px-2 py-1.5">
+          <PenTool className="h-5 w-5 text-primary" />
+          <span className="font-semibold">FaceNet</span>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Panel</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {PANEL_ITEMS.map(({ tab, label, icon: Icon }) => (
+                <SidebarMenuItem key={tab}>
+                  <SidebarMenuButton
+                    isActive={activeTab === tab}
+                    onClick={() => setActiveTab(tab)}
+                  >
+                    <Icon />
+                    <span>{label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-[#E0F2FE] hover:bg-[#2563EB] hover:text-white bg-gray-800"
-          onClick={() => {
-            setActiveTab("createExam");
-            closeSidebarIfMobile();
-          }}
-        >
-          <ClipboardCheck className="mr-2 h-4 w-4 text-[#BFDBFE]" /> Crear
-          Exámenes
-        </Button>
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-[#E0F2FE] hover:bg-[#2563EB] hover:text-white bg-gray-800"
-          onClick={() => {
-            setActiveTab("verExamenes");
-            closeSidebarIfMobile();
-          }}
-        >
-          <List className="mr-2 h-4 w-4 text-[#BFDBFE]" /> Ver Exámenes
-        </Button>
-
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-[#E0F2FE] hover:bg-[#2563EB] hover:text-white bg-gray-800"
-          onClick={() => {
-            setActiveTab("EmocionesDetectadas");
-            closeSidebarIfMobile();
-          }}
-        >
-          <Smile className="mr-2 h-4 w-4 text-[#BFDBFE]" /> Ver Emociones
-        </Button>
-        {/* Botón para Cerrar Sesión */}
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="ghost"
-              className="w-full justify-start text-[#E0F2FE] hover:bg-[#DC2626] hover:text-white bg-gray-800"
-            >
-              <LogOut className="mr-2 h-4 w-4 text-[#ff0000d8]" /> Cerrar
-              Sesión
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>¿Cerrar sesión?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Tendrás que iniciar sesión de nuevo para volver a acceder al
-                panel.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={handleLogout}>
-                Cerrar sesión
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </nav>
-    </aside>
+        <SidebarGroup>
+          <SidebarGroupLabel>Exámenes</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {EXAM_ITEMS.map(({ tab, label, icon: Icon }) => (
+                <SidebarMenuItem key={tab}>
+                  <SidebarMenuButton
+                    isActive={activeTab === tab}
+                    onClick={() => setActiveTab(tab)}
+                  >
+                    <Icon />
+                    <span>{label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <SidebarMenuButton className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                  <LogOut />
+                  <span>Cerrar Sesión</span>
+                </SidebarMenuButton>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Cerrar sesión?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Tendrás que iniciar sesión de nuevo para volver a acceder
+                    al panel.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleLogout}>
+                    Cerrar sesión
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
   );
 }
 
-export default memo(Sidebar);
+export default memo(AppSidebar);

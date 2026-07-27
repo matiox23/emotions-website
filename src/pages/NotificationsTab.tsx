@@ -97,7 +97,7 @@ export default function NotificationsTab() {
       className="space-y-6"
     >
       <motion.h2
-        className="text-2xl font-bold mb-6 text-customBlue"
+        className="text-2xl font-bold mb-6 text-primary"
         variants={cardVariants}
       >
         Notificaciones de Registro de Estudiantes
@@ -137,19 +137,19 @@ export default function NotificationsTab() {
                             notification.tipo_usuario.slice(1).toLowerCase()}
                         </Badge>
                       </div>
-                      <div className="text-sm text-gray-600">
+                      <div className="text-sm text-muted-foreground">
                         <strong>Correo:</strong> {notification.correo}
                       </div>
-                      <div className="text-sm text-gray-600">
+                      <div className="text-sm text-muted-foreground">
                         <strong>Código Estudiante:</strong> {"00000000"}
                         {notification.id}
                       </div>
-                      <div className="text-sm text-gray-600">
+                      <div className="text-sm text-muted-foreground">
                         <strong>Sexo:</strong>{" "}
                         {notification.sexo.charAt(0).toUpperCase() +
                           notification.sexo.slice(1).toLocaleLowerCase()}
                       </div>
-                      <div className="text-sm text-gray-600">
+                      <div className="text-sm text-muted-foreground">
                         <strong>Fecha y Hora de Registro:</strong>{" "}
                         {new Date(notification.fecha_registro).toLocaleString()}
                       </div>

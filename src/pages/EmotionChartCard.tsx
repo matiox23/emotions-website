@@ -16,13 +16,13 @@ export default function EmotionChartCard({ data }: EmotionChartCardProps) {
         <CardTitle>Emoción Destacada</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           {data.map(({ emotion, value }) => (
             <div key={emotion} className="flex items-center">
               <span className="w-20 text-sm">{emotion}</span>
-              <div className="flex-1 h-4 bg-gray-200 rounded-full overflow-hidden">
+              <div className="flex-1 h-4 bg-muted rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-blue-600"
+                  className="h-full bg-primary"
                   style={{ width: `${value}%` }}
                 ></div>
               </div>

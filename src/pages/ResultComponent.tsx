@@ -17,7 +17,7 @@ export default function ResultComponent({
   const passed = score >= passingScore;
 
   return (
-    <div className="w-screen h-screen flex items-center justify-center bg-blue-900">
+    <div className="w-screen h-screen flex items-center justify-center bg-primary">
       <Card className="w-full max-w-4xl mx-auto">
         <CardHeader>
           <CardTitle>Resultados del Examen</CardTitle>

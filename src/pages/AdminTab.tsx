@@ -16,7 +16,7 @@ export default function AdminTab() {
     >
       {/* Título animado */}
       <motion.h2
-        className="text-2xl font-bold mb-6 text-customBlue"
+        className="text-2xl font-bold mb-6 text-primary"
         variants={cardVariants}
       >
         Administrador
