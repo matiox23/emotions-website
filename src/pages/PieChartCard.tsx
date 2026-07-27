@@ -1,83 +1,84 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Cell, Pie, PieChart } from "recharts";
 import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Legend,
-  Tooltip,
-} from "recharts";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
 
 interface PieChartCardProps {
   maleStudents: number;
   femaleStudents: number;
 }
 
+const chartConfig = {
+  value: { label: "Estudiantes" },
+  Hombres: { label: "Hombres", color: "hsl(var(--chart-1))" },
+  Mujeres: { label: "Mujeres", color: "hsl(var(--chart-2))" },
+} satisfies ChartConfig;
+
 export default function PieChartCard({
   maleStudents,
   femaleStudents,
 }: PieChartCardProps) {
   const data = [
-    { name: "Hombres", value: maleStudents },
-    { name: "Mujeres", value: femaleStudents },
+    { name: "Hombres", value: maleStudents, fill: "var(--color-Hombres)" },
+    { name: "Mujeres", value: femaleStudents, fill: "var(--color-Mujeres)" },
   ];
-
-  const COLORS = ["#4F46E5", "#7C3AED"]; // Indigo y violeta
 
   return (
     <Card>
-      <CardHeader className="">
-        <CardTitle className="flex justify-center">
-          Población por Género
-        </CardTitle>
+      <CardHeader>
+        <CardTitle className="text-center">Población por Género</CardTitle>
+        <CardDescription className="text-center">
+          Distribución de estudiantes registrados
+        </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col items-center">
-        <div className="h-[320px] w-[620px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                className="text-sm font-medium "
-                data={data}
-                cx="50%"
-                cy="50%"
-                innerRadius={50} // Más pequeño para mejor balance
-                outerRadius={80} // Mejor proporción para el diseño
-                fill="#8884d8"
-                paddingAngle={5}
-                dataKey="value"
-                label={({ name, percent }) =>
-                  `${name}: ${(percent * 100).toFixed(0)}%`
-                }
-                labelLine={false} // Oculta las líneas de las etiquetas
-              >
-                {data.map((_, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    fill={COLORS[index % COLORS.length]}
-                  />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "#f9f9f9",
-                  border: "1px solid #ddd",
-                  borderRadius: "8px",
-                }}
-                formatter={(value: number) => `${value} estudiantes`}
-              />
-              <Legend
-                align="center"
-                verticalAlign="bottom"
-                iconType="circle"
-                wrapperStyle={{
-                  fontSize: "14px",
-                  marginTop: "10px",
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-        <hr className="my-4 w-full border-border" />
+      <CardContent className="flex flex-col items-center gap-4">
+        <ChartContainer
+          config={chartConfig}
+          className="mx-auto aspect-square max-h-[300px] w-full"
+        >
+          <PieChart>
+            <ChartTooltip
+              content={
+                <ChartTooltipContent
+                  hideLabel
+                  nameKey="name"
+                  formatter={(value) => `${value} estudiantes`}
+                />
+              }
+            />
+            <Pie
+              data={data}
+              dataKey="value"
+              nameKey="name"
+              innerRadius={50}
+              outerRadius={90}
+              paddingAngle={4}
+              label={({ name, percent }) =>
+                `${name}: ${(percent * 100).toFixed(0)}%`
+              }
+              labelLine={false}
+            >
+              {data.map((entry) => (
+                <Cell key={entry.name} fill={entry.fill} />
+              ))}
+            </Pie>
+            <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+          </PieChart>
+        </ChartContainer>
+        <Separator />
         <p className="text-muted-foreground font-medium text-base">
           Total Estudiantes: {maleStudents + femaleStudents}
         </p>

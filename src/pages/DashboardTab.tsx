@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import Pagination from "@/components/Pagination";
@@ -152,7 +158,11 @@ export default function DashboardTab() {
       <motion.div variants={cardVariants} className="col-span-1 lg:col-span-2">
         <Card className="hover:shadow-lg transition-shadow duration-300">
           <CardHeader>
-            <CardTitle className="flex justify-center">Reporte de Emociones por Estudiante</CardTitle>
+            <CardTitle>Reporte de Emociones por Estudiante</CardTitle>
+            <CardDescription>
+              Emoción dominante detectada en el último examen de cada
+              estudiante
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col gap-2">
