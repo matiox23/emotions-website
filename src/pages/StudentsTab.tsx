@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import Pagination from "@/components/Pagination";
 import { motion } from "framer-motion";
-import { Loader2 } from "lucide-react"; // Importa el icono de carga
 import { getAllStudents, Student } from "@/services/getAllStudents";
 
 const containerVariants = {
@@ -47,12 +57,6 @@ export default function StudentsTab() {
   // Total de páginas
   const totalPages = Math.ceil(students.length / studentsPerPage);
 
-  const handlePageChange = (newPage: number) => {
-    if (newPage > 0 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-    }
-  };
-
   useEffect(() => {
     // Fetch students data using the service
     getAllStudents()
@@ -72,109 +76,65 @@ export default function StudentsTab() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-6 p-6 bg-gray-50 min-h-screen"
+      className="flex flex-col gap-6 p-6 bg-gray-50 min-h-screen"
     >
       <motion.h2
         variants={itemVariants}
-        className="text-3xl font-bold mb-6 text-customBlue"
+        className="text-3xl font-bold text-customBlue"
       >
         Estudiantes Registrados
       </motion.h2>
 
       {isLoading ? (
-        <motion.div
-          className="flex justify-center items-center h-64"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-        >
-          <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-        </motion.div>
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
       ) : (
-        <motion.div variants={itemVariants}>
+        <motion.div variants={itemVariants} className="flex flex-col gap-4">
           <Card className="overflow-hidden transition-shadow duration-300 hover:shadow-lg">
-            <CardContent className="overflow-x-auto p-0">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-gray-100">
-                    <th className="text-left p-4 font-semibold text-gray-600">
-                      Código Estudiante
-                    </th>
-                    <th className="text-left p-4 font-semibold text-gray-600">
-                      Nombre Completo
-                    </th>
-                    <th className="text-left p-4 font-semibold text-gray-600">
-                      Correo Electrónico
-                    </th>
-                    <th className="text-left p-4 font-semibold text-gray-600">
-                      Tipo de Usuario
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {currentStudents.map((student, index) => (
-                    <motion.tr
-                      key={student.id}
-                      variants={itemVariants}
-                      custom={index}
-                      whileHover={{
-                        backgroundColor: "rgba(59, 130, 246, 0.05)",
-                      }}
-                      className="border-b border-gray-200 last:border-b-0"
-                    >
-                      <td className="p-4">
-                        {"000000000"}
-                        {student.id}
-                      </td>
-                      <td className="p-4">{student.nombre}</td>
-                      <td className="p-4">{student.correo}</td>
-                      <td className="p-4">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-medium ${
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-gray-100 hover:bg-gray-100">
+                    <TableHead>Código Estudiante</TableHead>
+                    <TableHead>Nombre Completo</TableHead>
+                    <TableHead>Correo Electrónico</TableHead>
+                    <TableHead>Tipo de Usuario</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {currentStudents.map((student) => (
+                    <TableRow key={student.id}>
+                      <TableCell>{`000000000${student.id}`}</TableCell>
+                      <TableCell>{student.nombre}</TableCell>
+                      <TableCell>{student.correo}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
                             student.tipo_usuario === "estudiante"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-green-100 text-green-800"
-                          }`}
+                              ? "secondary"
+                              : "success"
+                          }
                         >
                           {student.tipo_usuario === "estudiante"
                             ? "Estudiante"
                             : "Profesor"}
-                        </span>
-                      </td>
-                    </motion.tr>
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
-          {/* Paginación */}
-          <div className="flex justify-between items-center mt-4">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className={`px-4 py-2 rounded-md text-sm ${
-                currentPage === 1
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
-            >
-              Anterior
-            </button>
-            <p className="text-gray-600">
-              Página {currentPage} de {totalPages}
-            </p>
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className={`px-4 py-2 rounded-md text-sm ${
-                currentPage === totalPages
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
-            >
-              Siguiente
-            </button>
-          </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
         </motion.div>
       )}
     </motion.div>

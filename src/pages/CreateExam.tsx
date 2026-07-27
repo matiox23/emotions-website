@@ -131,7 +131,7 @@ export default function CrearExamenForm() {
       setTitulo("");
       setDescripcion("");
       setPreguntas([createEmptyPregunta()]);
-    } catch (err: any) {
+    } catch {
       setErrors({ general: true });
     } finally {
       setIsLoading(false);

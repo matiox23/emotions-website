@@ -1,44 +1,67 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import LoginForm from "./pages/login";
-//import AdminDashboard from "./pages/admin-view";
-import ExamInterface from "./pages/exam-view";
-import Register from "./pages/LoginEstudent";
+import { Suspense, lazy } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./pages/auth/AuthContext";
-import AdminDashboard from "./pages/AdminDashboard";
+import ProtectedRoute from "./pages/auth/ProtectedRoute";
+import ErrorBoundary from "./components/ErrorBoundary";
+import { Toaster } from "@/components/ui/sonner";
+import LoginForm from "./pages/login";
 import Home from "./pages/home";
+import Register from "./pages/LoginEstudent";
 import Component from "./pages/ChangePass";
-import ExamenesEstudiantes from "./pages/ViewEstudents";
-// import ProtectedRoute from "./pages/auth/ProtectedRoute"; // Importa el ProtectedRoute (lo crearemos en el siguiente paso)
 
-export default function App() {
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const ExamInterface = lazy(() => import("./pages/exam-view"));
+const ExamenesEstudiantes = lazy(() => import("./pages/ViewEstudents"));
+
+function RouteFallback() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<LoginForm />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/home" element={<AdminDashboard />} />
-          <Route path="/exam" element={<ExamInterface />} />
-          <Route path="/forgot-password" element={<Component />} />
-          <Route path="/view-estudent" element={<ExamenesEstudiantes />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <div className="min-h-screen w-screen flex items-center justify-center">
+      <p className="text-gray-500">Cargando…</p>
+    </div>
   );
 }
 
-// function Navigation() {
-//   return (
-//   <Link to="/home">
-//     <div>
-//       <button
-//         type="submit"
-//         className="flex w-full justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-//       >
-//         Iniciar Sesión
-//       </button>
-//     </div>
-//   </Link>
-//   )
-// }
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <Toaster richColors position="top-center" />
+        <BrowserRouter>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<LoginForm />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<Component />} />
+              <Route
+                path="/home"
+                element={
+                  <ProtectedRoute allowedRole="profesor">
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/exam"
+                element={
+                  <ProtectedRoute>
+                    <ExamInterface />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/view-estudent"
+                element={
+                  <ProtectedRoute allowedRole="estudiante">
+                    <ExamenesEstudiantes />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </ErrorBoundary>
+  );
+}

@@ -1,6 +1,15 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -18,6 +27,7 @@ import {
 import { Eye, EyeOff } from "lucide-react";
 import { motion } from "framer-motion";
 import { registerUser, UserRegistrationData } from "@/services/register";
+import { useAuth } from "./auth/useAuth";
 
 const Register: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -35,9 +45,11 @@ const Register: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [emailExists, setEmailExists] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [step, setStep] = useState(1); // Estado para controlar el paso actual
 
   const navigate = useNavigate();
+  const { setSession } = useAuth();
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -145,19 +157,18 @@ const Register: React.FC = () => {
     };
 
     setIsSubmitting(true);
+    setSubmitError("");
     try {
       const response = await registerUser(data);
 
-      // Guardar el id del usuario junto con otros datos en el localStorage
-      localStorage.setItem(
-        "user",
-        JSON.stringify({
-          id: response.id, // Suponiendo que `response` contiene el ID del usuario
-          nombre: response.nombre,
-          apellido: response.apellido,
-          tipo_usuario: response.tipo_usuario,
-        })
-      );
+      // Registra la sesión con los datos que devuelve el registro
+      setSession({
+        id: response.id,
+        correo: response.correo,
+        nombre: response.nombre,
+        apellido: response.apellido,
+        tipo_usuario: response.tipo_usuario,
+      });
 
       setIsSuccess(true);
       setTimeout(() => {
@@ -168,337 +179,304 @@ const Register: React.FC = () => {
       }, 2000);
 
       setEmailExists(false);
-    } catch (error: any) {
-      if (error.message === "Correo ya registrado.") {
+    } catch (error) {
+      if (error instanceof Error && error.message === "Correo ya registrado.") {
         setEmailExists(true);
       } else {
-        alert("Ocurrió un error inesperado. Intente nuevamente.");
+        setSubmitError("Ocurrió un error inesperado. Intente nuevamente.");
       }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const inputClassName = (field: string) =>
-    `w-full border px-3 py-2 text-sm rounded-md ${
-      fieldErrors[field]
-        ? "border-red-500 focus:ring-red-500"
-        : "border-gray-300 focus:ring-blue-400"
-    } focus:outline-none bg-gray-50 text-gray-700`;
-
   return (
-    <div className="w-screen h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-purple-600">
+    <div className="w-screen h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-purple-600 p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className=" max-w-screen-sm bg-white p-8 rounded-2xl shadow-lg"
+        className="w-full max-w-sm"
       >
-        <h2 className="text-3xl font-bold mb-6 text-center text-blue-800 ">
-          Registro de Usuarios
-        </h2>
-
-        {isSuccess && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
-            className="text-green-500 text-center mb-4"
-          >
-            ¡Registro exitoso!
-          </motion.div>
-        )}
-        <div className="flex items-center justify-center">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (step < 3) {
-                handleNext();
-              } else {
-                userRegister();
-              }
-            }}
-            className="space-y-6 w-64    "
-          >
-            {/* Paso 1: Nombre y Apellido */}
-            {step === 1 && (
-              <>
-                {/* Nombre */}
-                <div>
-                  <label className="mb-1 font-medium text-gray-700 flex items-center gap-2">
-                    <FaUser /> Nombre
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    className={inputClassName("name")}
-                    minLength={3}
-                    value={formData.name}
-                    maxLength={20}
-                    onChange={handleInputChange}
-                  />
-                  {fieldErrors.name && (
-                    <span className="text-red-500 text-sm">
-                      {fieldErrors.name}
-                    </span>
-                  )}
-                </div>
-
-                {/* Apellido */}
-                <div>
-                  <label className="mb-1 font-medium text-gray-700 flex items-center gap-2">
-                    <FaUser /> Apellidos
-                  </label>
-                  <input
-                    type="text"
-                    name="lastName"
-                    minLength={3}
-                    maxLength={30}
-                    className={inputClassName("lastName")}
-                    value={formData.lastName}
-                    onChange={handleInputChange}
-                  />
-                  {fieldErrors.lastName && (
-                    <span className="text-red-500 text-sm">
-                      {fieldErrors.lastName}
-                    </span>
-                  )}
-                </div>
-              </>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-center text-blue-800">
+              Registro de Usuarios
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isSuccess && (
+              <Alert className="mb-4 border-green-500/50 text-green-600">
+                <AlertDescription>¡Registro exitoso!</AlertDescription>
+              </Alert>
+            )}
+            {submitError && (
+              <Alert variant="destructive" className="mb-4">
+                <AlertDescription>{submitError}</AlertDescription>
+              </Alert>
             )}
 
-            {/* Paso 2: Datos de contacto y selección */}
-            {step === 2 && (
-              <>
-                {/* Correo Electrónico */}
-                <div>
-                  <label className="mb-1 font-medium text-gray-700 flex items-center gap-2">
-                    <FaEnvelope /> Correo Electrónico
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    className={inputClassName("email")}
-                    value={formData.email}
-                    onChange={handleInputChange}
-                  />
-                  {fieldErrors.email && (
-                    <span className="text-red-500 text-sm">
-                      {fieldErrors.email}
-                    </span>
-                  )}
-                </div>
-
-                {/* Sexo */}
-                <div>
-                  <Label className="text-gray-700 font-medium flex items-center gap-2 text-lg">
-                    <FaGenderless /> Sexo
-                  </Label>
-                  <Select
-                    onValueChange={(value) =>
-                      handleInputChange({
-                        target: { name: "sexo", value },
-                      } as React.ChangeEvent<HTMLSelectElement>)
-                    }
-                    value={formData.sexo}
-                  >
-                    <SelectTrigger className={inputClassName("sexo")}>
-                      <SelectValue placeholder="Selecciona tu sexo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="masculino">Masculino</SelectItem>
-                      <SelectItem value="femenino">Femenino</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {fieldErrors.sexo && (
-                    <span className="text-red-500 text-sm">
-                      {fieldErrors.sexo}
-                    </span>
-                  )}
-                </div>
-
-                {/* Tipo de Usuario */}
-                <div>
-                  <Label className="text-gray-700 font-medium flex items-center gap-2 text-lg">
-                    <FaUserTie /> Tipo de Usuario
-                  </Label>
-                  <Select
-                    onValueChange={(value) =>
-                      handleInputChange({
-                        target: { name: "tipo_usuario", value },
-                      } as React.ChangeEvent<HTMLSelectElement>)
-                    }
-                    value={formData.tipo_usuario}
-                  >
-                    <SelectTrigger className={inputClassName("tipo_usuario")}>
-                      <SelectValue placeholder="Selecciona el tipo de usuario" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="estudiante">Estudiante</SelectItem>
-                      <SelectItem value="profesor">Profesor</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {fieldErrors.tipo_usuario && (
-                    <span className="text-red-500 text-sm">
-                      {fieldErrors.tipo_usuario}
-                    </span>
-                  )}
-                </div>
-              </>
-            )}
-
-            {/* Paso 3: Contraseñas */}
-            {step === 3 && (
-              <>
-                {/* Contraseña */}
-                <div>
-                  <label className="mb-1 font-medium text-gray-700 flex items-center gap-2">
-                    <FaLock /> Contraseña
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      className={`${inputClassName("password")} pr-10`}
-                      value={formData.password}
-                      minLength={8}
-                      maxLength={15}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (step < 3) {
+                  handleNext();
+                } else {
+                  userRegister();
+                }
+              }}
+              className="flex flex-col gap-4"
+            >
+              {/* Paso 1: Nombre y Apellido */}
+              {step === 1 && (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <Label className="flex items-center gap-2">
+                      <FaUser /> Nombre
+                    </Label>
+                    <Input
+                      type="text"
+                      name="name"
+                      minLength={3}
+                      maxLength={20}
+                      value={formData.name}
                       onChange={handleInputChange}
+                      aria-invalid={!!fieldErrors.name}
                     />
-                    <button
-                      type="button"
-                      onClick={togglePasswordVisibility}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 p-0.5 h-5 w-5 flex items-center justify-center text-gray-500 bg-gray-50"
-                      aria-label={
-                        showPassword
-                          ? "Ocultar contraseña"
-                          : "Mostrar contraseña"
-                      }
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
+                    {fieldErrors.name && (
+                      <p className="text-red-500 text-sm">{fieldErrors.name}</p>
+                    )}
                   </div>
-                  {fieldErrors.password && (
-                    <span className="text-red-500 text-sm">
-                      {fieldErrors.password}
-                    </span>
-                  )}
-                </div>
 
-                {/* Repetir Contraseña */}
-                <div>
-                  <label className="mb-1 font-medium text-gray-700 flex items-center gap-2">
-                    <FaLock /> Repetir Contraseña
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showRepeatPassword ? "text" : "password"}
-                      name="repeatPassword"
-                      className={`${inputClassName("repeatPassword")} pr-10`}
-                      value={formData.repeatPassword}
-                      minLength={8}
-                      maxLength={15}
+                  <div className="flex flex-col gap-2">
+                    <Label className="flex items-center gap-2">
+                      <FaUser /> Apellidos
+                    </Label>
+                    <Input
+                      type="text"
+                      name="lastName"
+                      minLength={3}
+                      maxLength={30}
+                      value={formData.lastName}
                       onChange={handleInputChange}
+                      aria-invalid={!!fieldErrors.lastName}
                     />
-                    <button
-                      type="button"
-                      onClick={toggleRepeatPasswordVisibility}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 p-0.5 h-5 w-5 flex items-center justify-center text-gray-500 bg-gray-50"
-                      aria-label={
-                        showRepeatPassword
-                          ? "Ocultar contraseña"
-                          : "Mostrar contraseña"
-                      }
-                    >
-                      {showRepeatPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
+                    {fieldErrors.lastName && (
+                      <p className="text-red-500 text-sm">
+                        {fieldErrors.lastName}
+                      </p>
+                    )}
                   </div>
-                  {fieldErrors.repeatPassword && (
-                    <span className="text-red-500 text-sm">
-                      {fieldErrors.repeatPassword}
-                    </span>
-                  )}
-                </div>
-              </>
-            )}
+                </>
+              )}
 
-            {/* Navegación entre pasos */}
-            <div className="flex justify-between flex-col ">
-              {step < 3 && (
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  type="button"
-                  onClick={handleNext}
-                  className="bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 hover:bg-blue-800 transition-colors ml-auto w-full  "
-                >
-                  Siguiente
-                </motion.button>
+              {/* Paso 2: Datos de contacto y selección */}
+              {step === 2 && (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <Label className="flex items-center gap-2">
+                      <FaEnvelope /> Correo Electrónico
+                    </Label>
+                    <Input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      aria-invalid={!!fieldErrors.email}
+                    />
+                    {fieldErrors.email && (
+                      <p className="text-red-500 text-sm">
+                        {fieldErrors.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label className="flex items-center gap-2">
+                      <FaGenderless /> Sexo
+                    </Label>
+                    <Select
+                      onValueChange={(value) =>
+                        handleInputChange({
+                          target: { name: "sexo", value },
+                        } as React.ChangeEvent<HTMLSelectElement>)
+                      }
+                      value={formData.sexo}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecciona tu sexo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="masculino">Masculino</SelectItem>
+                        <SelectItem value="femenino">Femenino</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {fieldErrors.sexo && (
+                      <p className="text-red-500 text-sm">
+                        {fieldErrors.sexo}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label className="flex items-center gap-2">
+                      <FaUserTie /> Tipo de Usuario
+                    </Label>
+                    <Select
+                      onValueChange={(value) =>
+                        handleInputChange({
+                          target: { name: "tipo_usuario", value },
+                        } as React.ChangeEvent<HTMLSelectElement>)
+                      }
+                      value={formData.tipo_usuario}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecciona el tipo de usuario" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="estudiante">Estudiante</SelectItem>
+                        <SelectItem value="profesor">Profesor</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {fieldErrors.tipo_usuario && (
+                      <p className="text-red-500 text-sm">
+                        {fieldErrors.tipo_usuario}
+                      </p>
+                    )}
+                  </div>
+                </>
               )}
-              {step > 1 && (
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  type="button"
-                  onClick={handleBack}
-                  className="bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 hover:bg-blue-800 transition-color mt-5 "
-                  hover:bg-blue-800
-                >
-                  Atrás
-                </motion.button>
-              )}
+
+              {/* Paso 3: Contraseñas */}
               {step === 3 && (
-                <motion.button
-                  whileHover={!isSubmitting ? { scale: 1.05 } : undefined}
-                  whileTap={!isSubmitting ? { scale: 0.95 } : undefined}
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={`font-semibold rounded-lg px-4 py-2 transition-colors ${
-                    isSubmitting
-                      ? "bg-gray-400 cursor-not-allowed text-white"
-                      : "bg-green-600 text-white hover:bg-green-700"
-                  } ml-auto w-full mt-5`}
-                >
-                  {isSubmitting ? "Registrando..." : "Registrarse"}
-                </motion.button>
+                <>
+                  <div className="flex flex-col gap-2">
+                    <Label className="flex items-center gap-2">
+                      <FaLock /> Contraseña
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        name="password"
+                        className="pr-10"
+                        value={formData.password}
+                        minLength={8}
+                        maxLength={15}
+                        onChange={handleInputChange}
+                        aria-invalid={!!fieldErrors.password}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={togglePasswordVisibility}
+                        className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
+                        aria-label={
+                          showPassword
+                            ? "Ocultar contraseña"
+                            : "Mostrar contraseña"
+                        }
+                      >
+                        {showPassword ? <EyeOff /> : <Eye />}
+                      </Button>
+                    </div>
+                    {fieldErrors.password && (
+                      <p className="text-red-500 text-sm">
+                        {fieldErrors.password}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label className="flex items-center gap-2">
+                      <FaLock /> Repetir Contraseña
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        type={showRepeatPassword ? "text" : "password"}
+                        name="repeatPassword"
+                        className="pr-10"
+                        value={formData.repeatPassword}
+                        minLength={8}
+                        maxLength={15}
+                        onChange={handleInputChange}
+                        aria-invalid={!!fieldErrors.repeatPassword}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={toggleRepeatPasswordVisibility}
+                        className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
+                        aria-label={
+                          showRepeatPassword
+                            ? "Ocultar contraseña"
+                            : "Mostrar contraseña"
+                        }
+                      >
+                        {showRepeatPassword ? <EyeOff /> : <Eye />}
+                      </Button>
+                    </div>
+                    {fieldErrors.repeatPassword && (
+                      <p className="text-red-500 text-sm">
+                        {fieldErrors.repeatPassword}
+                      </p>
+                    )}
+                  </div>
+                </>
               )}
-            </div>
 
-            {/* Botón Volver */}
-            {step === 1 && (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                type="button"
-                onClick={() => navigate("/login")}
-                className="w-full  text-white font-semibold rounded-lg px-4 py-2 hover:bg-blue-800 transition-colors mt-4   bg-blue-700  "
-              >
-                Volver
-              </motion.button>
-            )}
+              {/* Navegación entre pasos */}
+              <div className="flex flex-col gap-3">
+                {step < 3 && (
+                  <Button type="button" onClick={handleNext} className="w-full">
+                    Siguiente
+                  </Button>
+                )}
+                {step > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleBack}
+                    className="w-full"
+                  >
+                    Atrás
+                  </Button>
+                )}
+                {step === 3 && (
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700"
+                  >
+                    {isSubmitting ? "Registrando..." : "Registrarse"}
+                  </Button>
+                )}
+              </div>
 
-            {/* Mensaje de correo ya registrado */}
-            {emailExists && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="text-red-500 text-center mt-4"
-              >
-                El correo ya está registrado.
-              </motion.div>
-            )}
-          </form>
-        </div>
+              {/* Botón Volver */}
+              {step === 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigate("/login")}
+                  className="w-full"
+                >
+                  Volver
+                </Button>
+              )}
+
+              {/* Mensaje de correo ya registrado */}
+              {emailExists && (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    El correo ya está registrado.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </form>
+          </CardContent>
+        </Card>
       </motion.div>
     </div>
   );

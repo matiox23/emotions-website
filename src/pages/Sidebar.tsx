@@ -1,4 +1,17 @@
+import { memo } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   List,
   Smile,
@@ -9,6 +22,7 @@ import {
   LogOut,
   ClipboardCheck,
 } from "lucide-react";
+import { useAuth } from "./auth/useAuth";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -16,21 +30,13 @@ interface SidebarProps {
   setActiveTab: (tab: string) => void; // Función para cambiar la pestaña activa
 }
 
-export default function Sidebar({
-  isOpen,
-  closeSidebarIfMobile,
-  setActiveTab,
-}: SidebarProps) {
-  // Lógica para cerrar sesión
+function Sidebar({ isOpen, closeSidebarIfMobile, setActiveTab }: SidebarProps) {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
   const handleLogout = () => {
-    const confirmLogout = window.confirm(
-      "¿Estás seguro de que deseas cerrar sesión?"
-    );
-    if (confirmLogout) {
-      localStorage.removeItem("authToken"); // Elimina el token de autenticación
-      localStorage.removeItem("user"); // Elimina los datos del usuario
-      window.location.href = "/login"; // Redirige a la página de inicio de sesión
-    }
+    logout();
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -39,7 +45,7 @@ export default function Sidebar({
         isOpen ? "translate-x-0" : "-translate-x-full"
       } lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-40 w-64 bg-gradient-to-b from-[#1E3A8A] to-[#1E40AF] text-white p-6 overflow-y-auto transition-transform duration-300 ease-in-out`}
     >
-      <nav className="space-y-8">
+      <nav className="flex flex-col gap-8">
         <Button
           variant="ghost"
           className="w-full justify-start text-[#E0F2FE] hover:bg-[#2563EB] hover:text-white bg-gray-800"
@@ -115,14 +121,35 @@ export default function Sidebar({
           <Smile className="mr-2 h-4 w-4 text-[#BFDBFE]" /> Ver Emociones
         </Button>
         {/* Botón para Cerrar Sesión */}
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-[#E0F2FE] hover:bg-[#DC2626] hover:text-white bg-gray-800"
-          onClick={handleLogout} // Llama directamente a la lógica de cierre de sesión
-        >
-          <LogOut className="mr-2 h-4 w-4 text-[#ff0000d8]" /> Cerrar Sesión
-        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="ghost"
+              className="w-full justify-start text-[#E0F2FE] hover:bg-[#DC2626] hover:text-white bg-gray-800"
+            >
+              <LogOut className="mr-2 h-4 w-4 text-[#ff0000d8]" /> Cerrar
+              Sesión
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Cerrar sesión?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tendrás que iniciar sesión de nuevo para volver a acceder al
+                panel.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={handleLogout}>
+                Cerrar sesión
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </nav>
     </aside>
   );
 }
+
+export default memo(Sidebar);

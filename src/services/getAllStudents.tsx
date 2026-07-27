@@ -1,3 +1,5 @@
+import { request } from "./http";
+
 export type Student = {
   id: number;
   nombre: string;
@@ -10,22 +12,9 @@ export type Student = {
 };
 
 export async function getAllStudents(): Promise<Student[]> {
-  console.log("Obteniendo lista de estudiantes...");
-
-  const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/users/students`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }
+  return request<Student[]>(
+    "/users/students",
+    { method: "GET" },
+    "Error al obtener la lista de estudiantes"
   );
-
-  if (!response.ok) {
-    throw new Error("Error al obtener la lista de estudiantes");
-  }
-
-  const data = await response.json();
-  return data;
 }

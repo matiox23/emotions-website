@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { Loader2 } from "lucide-react"; // Icono de carga
 import { getAllStudents, Student } from "@/services/getAllStudents";
 
 const containerVariants = {
@@ -101,21 +104,18 @@ export default function NotificationsTab() {
       </motion.h2>
 
       {isLoading ? (
-        <motion.div
-          className="flex justify-center items-center h-64"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-        >
-          <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-        </motion.div>
+        <div className="flex flex-col gap-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 w-full" />
+          ))}
+        </div>
       ) : (
         <>
           <motion.div variants={cardVariants}>
             <Card className="hover:shadow-lg transition-shadow duration-300">
               <CardContent>
                 <motion.ul
-                  className="space-y-4"
+                  className="flex flex-col gap-4"
                   initial="hidden"
                   animate="visible"
                   exit="exit"
@@ -126,30 +126,30 @@ export default function NotificationsTab() {
                       key={notification.id}
                       variants={itemVariants}
                       whileHover={{ scale: 1.02 }}
-                      className="flex flex-col border-b pb-2 transition-transform duration-300"
+                      className="flex flex-col gap-1 border-b pb-2 transition-transform duration-300"
                     >
-                      <div>
-                        <strong>Nombre Completo:</strong> {notification.nombre}{" "}
-                        {notification.apellido}
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium">
+                          {notification.nombre} {notification.apellido}
+                        </span>
+                        <Badge variant="secondary">
+                          {notification.tipo_usuario.charAt(0).toUpperCase() +
+                            notification.tipo_usuario.slice(1).toLowerCase()}
+                        </Badge>
                       </div>
-                      <div>
+                      <div className="text-sm text-gray-600">
                         <strong>Correo:</strong> {notification.correo}
                       </div>
-                      <div>
+                      <div className="text-sm text-gray-600">
                         <strong>Código Estudiante:</strong> {"00000000"}
                         {notification.id}
                       </div>
-                      <div>
+                      <div className="text-sm text-gray-600">
                         <strong>Sexo:</strong>{" "}
                         {notification.sexo.charAt(0).toUpperCase() +
                           notification.sexo.slice(1).toLocaleLowerCase()}
                       </div>
-                      <div>
-                        <strong>Tipo de Usuario:</strong>{" "}
-                        {notification.tipo_usuario.charAt(0).toUpperCase() +
-                          notification.tipo_usuario.slice(1).toLowerCase()}
-                      </div>
-                      <div className="">
+                      <div className="text-sm text-gray-600">
                         <strong>Fecha y Hora de Registro:</strong>{" "}
                         {new Date(notification.fecha_registro).toLocaleString()}
                       </div>
@@ -161,42 +161,34 @@ export default function NotificationsTab() {
           </motion.div>
 
           {/* Paginado */}
-          <div className="flex justify-center items-center mt-4 space-x-2">
-            <button
+          <div className="flex justify-center items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className={`px-4 py-2 rounded-md text-sm ${
-                currentPage === 1
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
             >
               Anterior
-            </button>
+            </Button>
             {Array.from({ length: totalPages }, (_, index) => (
-              <button
+              <Button
                 key={index + 1}
+                variant={currentPage === index + 1 ? "default" : "outline"}
+                size="sm"
                 onClick={() => handlePageChange(index + 1)}
-                className={`px-3 py-1 rounded-md ${
-                  currentPage === index + 1
-                    ? "bg-blue-500 text-white"
-                    : "bg-gray-200 text-gray-600 hover:bg-blue-600 hover:text-white"
-                }`}
+                className={cn("w-9")}
               >
                 {index + 1}
-              </button>
+              </Button>
             ))}
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className={`px-4 py-2 rounded-md text-sm ${
-                currentPage === totalPages
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
             >
               Siguiente
-            </button>
+            </Button>
           </div>
         </>
       )}

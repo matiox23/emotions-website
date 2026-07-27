@@ -1,3 +1,5 @@
+import { request } from "./http";
+
 export interface CrearOpcionRespuestaDTO {
   texto: string;
   es_correcta: boolean;
@@ -37,21 +39,14 @@ export interface CrearExamenDTO {
 export async function crearExamen(
   data: CrearExamenDTO
 ): Promise<ExamenResponse> {
-  console.log("Creando examen...");
-
-  const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/examenes`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+  const result = await request<ExamenResponse>(
+    "/examenes",
+    {
+      method: "POST",
+      body: JSON.stringify(data),
     },
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    throw new Error("Error al crear el examen.");
-  }
-
-  const result: ExamenResponse = await response.json();
+    "Error al crear el examen."
+  );
 
   // Formatear la fecha de creación en ISO para consistencia
   result.fecha_creacion = new Date(result.fecha_creacion).toISOString();

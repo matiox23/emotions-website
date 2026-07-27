@@ -53,7 +53,6 @@ export default function CameraComponent({
   }, [onFaceDetected, setDetectionStatus]);
 
   const detectFace = useCallback(async () => {
-    console.log("Ejecutando detectFace");
     if (videoRef.current && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
@@ -66,10 +65,9 @@ export default function CameraComponent({
 
       if (context) {
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const imageData = canvas.toDataURL("image/jpeg");
-
-        // Imprimir la imagen en base64 en la consola
-        console.log("ImageData:", imageData);
+        // TODO: reemplazar el mock de detección facial por una llamada real
+        // a analyzeEmotion() de src/services/analyzeEmotions con
+        // canvas.toDataURL("image/jpeg") como payload.
 
         try {
           setDetectionStatus("Analizando imagen...");
@@ -87,16 +85,11 @@ export default function CameraComponent({
               "No se detectó ningún rostro. Por favor, ajuste su posición."
             );
           }
-        } catch (error) {
-          console.error("Error detecting face:", error);
+        } catch {
           setDetectionStatus("Error en la detección. Reintentando...");
           onFaceDetected(false);
         }
-      } else {
-        console.error("No se pudo obtener el contexto 2D del canvas");
       }
-    } else {
-      console.error("No se encontró el elemento de video o canvas");
     }
   }, [onFaceDetected, setDetectionStatus]);
 

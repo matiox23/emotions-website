@@ -2,11 +2,25 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import Pagination from "@/components/Pagination";
 import { getAllExams, Exam } from "@/services/getExams";
 import { enviarRespuestas, ResultadoRequest } from "@/services/sendResults";
 import { format } from "date-fns";
-import { RotatingLines } from "react-loader-spinner";
 import { analyzeEmotion } from "@/services/analyzeEmotions";
+import { useAuth } from "./auth/useAuth";
 
 interface Respuesta {
   preguntaId: number;
@@ -25,6 +39,8 @@ export default function VerExamenes() {
   const [isCameraOn, setIsCameraOn] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const captureInterval = useRef<NodeJS.Timeout | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const { user } = useAuth();
 
   // Estado para el modal de resultado
   const [showResultModal, setShowResultModal] = useState(false);
@@ -35,7 +51,7 @@ export default function VerExamenes() {
       try {
         const data = await getAllExams();
         setExamenes(data);
-      } catch (err) {
+      } catch {
         setError("Error al cargar los exámenes. Inténtalo nuevamente.");
       } finally {
         setIsLoading(false);
@@ -49,12 +65,6 @@ export default function VerExamenes() {
   const indexOfFirstExam = indexOfLastExam - examsPerPage;
   const currentExams = examenes.slice(indexOfFirstExam, indexOfLastExam);
   const totalPages = Math.ceil(examenes.length / examsPerPage);
-
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-    }
-  };
 
   const handleExamClick = (examen: Exam) => {
     setSelectedExam(examen);
@@ -77,8 +87,7 @@ export default function VerExamenes() {
   };
 
   const handleSubmit = async () => {
-    const userId = localStorage.getItem("userId");
-    if (!userId) {
+    if (!user) {
       setError(
         "No se pudo identificar al usuario. Por favor, inicie sesión nuevamente."
       );
@@ -91,15 +100,21 @@ export default function VerExamenes() {
     }
 
     if (!selectedExam) {
-      console.error("No hay un examen seleccionado.");
+      setError("No hay un examen seleccionado.");
+      return;
+    }
+
+    const sinResponder = respuestas.some((r) => r.opcionId === null);
+    if (sinResponder) {
+      setError("Debes responder todas las preguntas antes de enviar.");
       return;
     }
 
     const payload: ResultadoRequest = {
-      usuario_id: parseInt(userId, 10),
+      usuario_id: user.id,
       respuestas: respuestas.map((respuesta) => ({
         pregunta_id: respuesta.preguntaId,
-        opcion_id: respuesta.opcionId || 0,
+        opcion_id: respuesta.opcionId as number,
       })),
     };
 
@@ -112,8 +127,7 @@ export default function VerExamenes() {
 
       stopCamera();
       setSelectedExam(null);
-    } catch (error) {
-      console.error("Error al enviar las respuestas:", error);
+    } catch {
       setError("Error al enviar las respuestas. Inténtalo nuevamente.");
     }
   };
@@ -150,10 +164,11 @@ export default function VerExamenes() {
   };
 
   const captureImage = async () => {
-    const video = document.querySelector("video");
-    const userId = localStorage.getItem("userId");
-    if (!userId) {
-      console.error("ID del usuario no encontrado en localStorage.");
+    const video = videoRef.current;
+    if (!user) {
+      setError(
+        "No se pudo identificar al usuario. Por favor, inicie sesión nuevamente."
+      );
       return;
     }
 
@@ -168,15 +183,12 @@ export default function VerExamenes() {
         const base64Image = canvas.toDataURL("image/png");
 
         try {
-          const response = await analyzeEmotion({
-            id_usuario: parseInt(userId, 10),
+          await analyzeEmotion({
+            id_usuario: user.id,
             img_base64: base64Image,
           });
-
-          console.log("Emoción detectada:", response.emotion);
-          console.log("Confianza:", response.confidence);
-        } catch (error) {
-          console.error("Error al analizar la emoción:", error);
+        } catch {
+          // La detección de emoción es best-effort; no interrumpe el examen.
         }
       }
     }
@@ -185,98 +197,98 @@ export default function VerExamenes() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-start p-4 bg-gradient-to-br overflow-x-hidden">
       {/* Modal de resultado */}
-      {showResultModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-          <div className="bg-white rounded-lg p-6 shadow-lg text-center">
-            <h3 className="text-lg font-bold text-green-600">
+      <Dialog open={showResultModal} onOpenChange={setShowResultModal}>
+        <DialogContent className="text-center sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-green-600">
               ¡Examen enviado exitosamente!
-            </h3>
-            <p className="mt-2">
+            </DialogTitle>
+            <DialogDescription>
               Tu puntaje obtenido es:{" "}
               <span className="font-bold text-blue-600">{resultScore}%</span>
-            </p>
-            <button
-              onClick={() => setShowResultModal(false)}
-              className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-            >
-              Cerrar
-            </button>
-          </div>
-        </div>
-      )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="sm:justify-center">
+            <Button onClick={() => setShowResultModal(false)}>Cerrar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {selectedExam ? (
-        <div className="flex w-full max-w-5xl">
+        <div className="flex w-full max-w-5xl gap-4">
           {/* Contenedor de Preguntas */}
-          <Card className="flex-1 mr-4">
+          <Card className="flex-1">
             <CardHeader>
               <CardTitle className="text-2xl font-bold text-center">
                 Resolver Examen
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <h3 className="text-xl font-bold">{selectedExam?.titulo}</h3>
-              <p className="text-gray-600">{selectedExam?.descripcion}</p>
+              <h3 className="text-xl font-bold">{selectedExam.titulo}</h3>
+              <p className="text-gray-600">{selectedExam.descripcion}</p>
               <p className="text-sm text-gray-500">
                 Fecha de creación:{" "}
-                {selectedExam
-                  ? format(new Date(selectedExam.fecha_creacion), "dd/MM/yyyy")
-                  : ""}
+                {format(new Date(selectedExam.fecha_creacion), "dd/MM/yyyy")}
               </p>
 
+              {error && (
+                <Alert variant="destructive" className="mt-4">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
               <h4 className="text-lg font-semibold mt-4">Preguntas:</h4>
-              <ul className="space-y-4 mt-2">
-                {selectedExam?.preguntas.map((pregunta) => (
+              <ul className="flex flex-col gap-4 mt-2">
+                {selectedExam.preguntas.map((pregunta) => (
                   <li key={pregunta.id} className="border-t pt-2">
-                    <p className="font-medium">{pregunta.texto}</p>
-                    <ul className="ml-4 space-y-2">
+                    <p className="font-medium mb-2">{pregunta.texto}</p>
+                    <RadioGroup
+                      value={
+                        respuestas
+                          .find((r) => r.preguntaId === pregunta.id)
+                          ?.opcionId?.toString() ?? ""
+                      }
+                      onValueChange={(value) =>
+                        handleOptionChange(pregunta.id, Number(value))
+                      }
+                      disabled={!isCameraOn}
+                      className="ml-4 gap-2"
+                    >
                       {pregunta.opciones_respuesta.map((opcion) => (
-                        <li key={opcion.id}>
-                          <label className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              name={`pregunta-${pregunta.id}`}
-                              value={opcion.id}
-                              checked={
-                                respuestas.find(
-                                  (r) => r.preguntaId === pregunta.id
-                                )?.opcionId === opcion.id
-                              }
-                              onChange={() =>
-                                handleOptionChange(pregunta.id, opcion.id)
-                              }
-                              disabled={!isCameraOn}
-                            />
-                            <span>{opcion.texto}</span>
-                          </label>
-                        </li>
+                        <div
+                          key={opcion.id}
+                          className="flex items-center gap-2"
+                        >
+                          <RadioGroupItem
+                            value={opcion.id.toString()}
+                            id={`opcion-${opcion.id}`}
+                          />
+                          <Label htmlFor={`opcion-${opcion.id}`}>
+                            {opcion.texto}
+                          </Label>
+                        </div>
                       ))}
-                    </ul>
+                    </RadioGroup>
                   </li>
                 ))}
               </ul>
-              <button
-                onClick={handleSubmit}
-                disabled={!isCameraOn}
-                className={`mt-6 px-4 py-2 rounded ${
-                  isCameraOn
-                    ? "bg-green-500 text-white hover:bg-green-600"
-                    : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                }`}
-              >
-                Enviar Respuestas
-              </button>
-              <button
-                onClick={handleBackToList}
-                className="mt-6 ml-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-              >
-                Volver a la Lista
-              </button>
+              <div className="flex gap-4 mt-6">
+                <Button
+                  onClick={handleSubmit}
+                  disabled={!isCameraOn}
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                >
+                  Enviar Respuestas
+                </Button>
+                <Button variant="outline" onClick={handleBackToList}>
+                  Volver a la Lista
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
           {/* Contenedor de Cámara */}
-          <Card className="w-1/3 sticky top-4">
+          <Card className="w-1/3 sticky top-4 h-fit">
             <CardHeader>
               <CardTitle className="text-xl font-bold text-center">
                 Cámara
@@ -284,9 +296,10 @@ export default function VerExamenes() {
             </CardHeader>
             <CardContent className="flex items-center justify-center">
               {isCameraOn ? (
-                <div className="relative">
+                <div className="relative w-full">
                   <video
                     ref={(video) => {
+                      videoRef.current = video;
                       if (video && stream) {
                         video.srcObject = stream;
                         video.play();
@@ -294,20 +307,17 @@ export default function VerExamenes() {
                     }}
                     className="w-full h-64 bg-black rounded-md"
                   />
-                  <button
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     onClick={stopCamera}
-                    className="absolute top-2 right-2 px-3 py-1 bg-red-500 text-white text-sm rounded hover:bg-red-600"
+                    className="absolute top-2 right-2"
                   >
                     Apagar Cámara
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button
-                  onClick={startCamera}
-                  className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                >
-                  Activar Cámara
-                </button>
+                <Button onClick={startCamera}>Activar Cámara</Button>
               )}
             </CardContent>
           </Card>
@@ -319,74 +329,51 @@ export default function VerExamenes() {
               Exámenes Creados
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4">
             {isLoading ? (
-              <div className="flex justify-center items-center py-10">
-                <RotatingLines
-                  strokeColor="blue"
-                  strokeWidth="5"
-                  animationDuration="0.75"
-                  width="50"
-                  visible={true}
-                />
+              <div className="flex flex-col gap-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-24 w-full" />
+                ))}
               </div>
             ) : error ? (
-              <div className="text-red-500 bg-red-100 border border-red-300 rounded p-2 mb-4 text-center">
-                {error}
-              </div>
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             ) : currentExams.length === 0 ? (
               <p className="text-gray-500 text-center py-6">
                 No hay exámenes creados.
               </p>
             ) : (
-              <ul className="space-y-4">
+              <ul className="flex flex-col gap-4">
                 {currentExams.map((examen) => (
-                  <li
-                    key={examen.id}
-                    onClick={() => handleExamClick(examen)}
-                    className="p-4 border border-gray-300 rounded shadow-md bg-white cursor-pointer hover:bg-gray-100"
-                  >
-                    <h3 className="text-lg font-bold">{examen.titulo}</h3>
-                    <p className="text-gray-600">{examen.descripcion}</p>
-                    <p className="text-sm text-gray-500">
-                      Fecha de creación:{" "}
-                      {format(new Date(examen.fecha_creacion), "dd/MM/yyyy")}
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      Número de preguntas: {examen.preguntas.length}
-                    </p>
+                  <li key={examen.id}>
+                    <Card
+                      onClick={() => handleExamClick(examen)}
+                      className="cursor-pointer hover:bg-gray-100 transition-colors"
+                    >
+                      <CardContent className="p-4">
+                        <h3 className="text-lg font-bold">{examen.titulo}</h3>
+                        <p className="text-gray-600">{examen.descripcion}</p>
+                        <p className="text-sm text-gray-500">
+                          Fecha de creación:{" "}
+                          {format(new Date(examen.fecha_creacion), "dd/MM/yyyy")}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          Número de preguntas: {examen.preguntas.length}
+                        </p>
+                      </CardContent>
+                    </Card>
                   </li>
                 ))}
               </ul>
             )}
 
-            <div className="flex justify-between items-center mt-6">
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className={`px-4 py-2 rounded-md text-sm ${
-                  currentPage === 1
-                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                    : "bg-blue-500 text-white hover:bg-blue-600"
-                }`}
-              >
-                Anterior
-              </button>
-              <p className="text-gray-600">
-                Página {currentPage} de {totalPages}
-              </p>
-              <button
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className={`px-4 py-2 rounded-md text-sm ${
-                  currentPage === totalPages
-                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                    : "bg-blue-500 text-white hover:bg-blue-600"
-                }`}
-              >
-                Siguiente
-              </button>
-            </div>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
           </CardContent>
         </Card>
       )}

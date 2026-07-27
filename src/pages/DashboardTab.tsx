@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import Pagination from "@/components/Pagination";
 import PieChartCard from "./PieChartCard";
 import EmotionChartCard from "./EmotionChartCard";
 import { motion } from "framer-motion";
@@ -86,18 +89,12 @@ export default function DashboardTab() {
 
   const totalPages = Math.ceil(students.length / itemsPerPage);
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
-  };
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) setCurrentPage(currentPage - 1);
-  };
-
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen text-blue-600 text-center text-2xl">
-        Cargando estudiantes...
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-28 w-full" />
+        ))}
       </div>
     );
   }
@@ -144,7 +141,7 @@ export default function DashboardTab() {
             <CardTitle className="flex justify-center">Reporte de Emociones por Estudiante</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2">
+            <ul className="flex flex-col gap-2">
               {currentStudents.map((student) => (
                 <motion.li
                   key={student.id}
@@ -154,38 +151,18 @@ export default function DashboardTab() {
                   <span className="font-medium">
                     {student.nombre} {student.apellido}
                   </span>
-                  <span className="text-blue-600">
+                  <Badge variant="secondary">
                     {student.dominantEmotion || "Neutral"}
-                  </span>
+                  </Badge>
                 </motion.li>
               ))}
             </ul>
-            <div className="flex justify-between items-center mt-4">
-              <button
-                onClick={handlePreviousPage}
-                disabled={currentPage === 1}
-                className={`px-4 py-2 rounded-md ${
-                  currentPage === 1
-                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                    : "bg-blue-500 text-white hover:bg-blue-600"
-                }`}
-              >
-                Anterior
-              </button>
-              <p className="text-gray-600">
-                Página {currentPage} de {totalPages}
-              </p>
-              <button
-                onClick={handleNextPage}
-                disabled={currentPage === totalPages}
-                className={`px-4 py-2 rounded-md ${
-                  currentPage === totalPages
-                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                    : "bg-blue-500 text-white hover:bg-blue-600"
-                }`}
-              >
-                Siguiente
-              </button>
+            <div className="mt-4">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
           </CardContent>
         </Card>

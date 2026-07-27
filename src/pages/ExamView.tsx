@@ -2,13 +2,31 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import Pagination from "@/components/Pagination";
 import { getAllExams, Exam } from "@/services/getExams";
 import { deleteExam } from "@/services/deleteExam";
 import { updateExam } from "@/services/putExam";
 import { format } from "date-fns";
 import { ExamUpdateDTO } from "@/services/putExam";
-import { RotatingLines } from "react-loader-spinner";
-import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export default function VerExamenes() {
   const [examenes, setExamenes] = useState<Exam[]>([]);
@@ -17,7 +35,6 @@ export default function VerExamenes() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [, setIsPageLoading] = useState(false);
   const examsPerPage = 5;
 
   useEffect(() => {
@@ -25,7 +42,7 @@ export default function VerExamenes() {
       try {
         const data = await getAllExams();
         setExamenes(data);
-      } catch (err) {
+      } catch {
         setError("Error al cargar los exámenes. Inténtalo nuevamente.");
       } finally {
         setIsLoading(false);
@@ -40,14 +57,6 @@ export default function VerExamenes() {
   const currentExams = examenes.slice(indexOfFirstExam, indexOfLastExam);
   const totalPages = Math.ceil(examenes.length / examsPerPage);
 
-  const handlePageChange = (newPage: number) => {
-    setIsPageLoading(true);
-    setTimeout(() => {
-      setCurrentPage(newPage);
-      setIsPageLoading(false);
-    }, 500);
-  };
-
   const handleExamClick = (examen: Exam) => {
     setSelectedExam(examen);
   };
@@ -57,14 +66,14 @@ export default function VerExamenes() {
   };
 
   const handleDeleteExam = async (id: number) => {
-    if (confirm("¿Estás seguro de que deseas eliminar este examen?")) {
-      try {
-        await deleteExam(id);
-        setExamenes((prev) => prev.filter((examen) => examen.id !== id));
-        alert("Examen eliminado exitosamente.");
-      } catch (error) {
-        alert(`Error al eliminar el examen: ${(error as Error).message}`);
-      }
+    try {
+      await deleteExam(id);
+      setExamenes((prev) => prev.filter((examen) => examen.id !== id));
+      toast.success("Examen eliminado exitosamente.");
+    } catch (error) {
+      toast.error(
+        `Error al eliminar el examen: ${(error as Error).message}`
+      );
     }
   };
 
@@ -86,30 +95,32 @@ export default function VerExamenes() {
   };
   const handleSaveExam = async () => {
     if (!editExam) {
-      alert("No hay un examen en modo edición.");
+      toast.error("No hay un examen en modo edición.");
       return;
     }
 
     // Validación de campos
     if (!editExam.titulo || !editExam.descripcion) {
-      alert("Por favor, completa el título y la descripción del examen.");
+      toast.error("Por favor, completa el título y la descripción del examen.");
       return;
     }
 
-    for (let pregunta of editExam.preguntas) {
+    for (const pregunta of editExam.preguntas) {
       if (!pregunta.texto) {
-        alert(`Por favor, completa el título de la pregunta`);
+        toast.error("Por favor, completa el título de la pregunta.");
         return;
       }
 
       if (pregunta.opciones_respuesta.length < 2) {
-        alert(`La pregunta "${pregunta.id}" debe tener al menos dos opciones.`);
+        toast.error(
+          `La pregunta "${pregunta.id}" debe tener al menos dos opciones.`
+        );
         return;
       }
 
-      for (let opcion of pregunta.opciones_respuesta) {
+      for (const opcion of pregunta.opciones_respuesta) {
         if (!opcion.texto) {
-          alert(`Por favor, completa el texto de la opción en la pregunta`);
+          toast.error("Por favor, completa el texto de la opción en la pregunta.");
           return;
         }
       }
@@ -155,11 +166,12 @@ export default function VerExamenes() {
         )
       );
 
-      alert("Examen actualizado exitosamente.");
+      toast.success("Examen actualizado exitosamente.");
       setEditExam(null);
     } catch (error) {
-      console.error("Error al actualizar el examen:", error);
-      alert(`Error al actualizar el examen: ${(error as Error).message}`);
+      toast.error(
+        `Error al actualizar el examen: ${(error as Error).message}`
+      );
     }
   };
 
@@ -216,47 +228,39 @@ export default function VerExamenes() {
               Editar Examen
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="mb-4">
-              <label className="block text-gray-700 font-medium mb-2">
-                Título del Examen
-              </label>
-              <input
-                type="text"
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label>Título del Examen</Label>
+              <Input
                 value={editExam.titulo}
                 onChange={(e) =>
                   setEditExam({ ...editExam, titulo: e.target.value })
                 }
-                className="w-full p-2 border border-gray-300 rounded bg-gray-50"
               />
             </div>
-            <div className="mb-4">
-              <label className="block text-gray-700 font-medium mb-2">
-                Descripción
-              </label>
-              <textarea
-                value={editExam.descripcion}
+            <div className="flex flex-col gap-2">
+              <Label>Descripción</Label>
+              <Textarea
+                value={editExam.descripcion ?? ""}
                 onChange={(e) =>
                   setEditExam({ ...editExam, descripcion: e.target.value })
                 }
-                className="w-full p-2 border border-gray-300 rounded bg-gray-50"
               />
             </div>
             {editExam.preguntas.map((pregunta, preguntaIndex) => (
-              <div key={pregunta.id} className="mb-4 border-b pb-4">
+              <div key={pregunta.id} className="flex flex-col gap-2 border-b pb-4">
                 <div className="flex justify-between items-center">
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Pregunta {preguntaIndex + 1}
-                  </label>
-                  <button
+                  <Label>Pregunta {preguntaIndex + 1}</Label>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
                     onClick={() => handleDeleteQuestion(pregunta.id)}
-                    className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 mb-2"
                   >
                     Eliminar Pregunta
-                  </button>
+                  </Button>
                 </div>
-                <input
-                  type="text"
+                <Input
                   value={pregunta.texto}
                   onChange={(e) =>
                     setEditExam({
@@ -268,12 +272,10 @@ export default function VerExamenes() {
                       ),
                     })
                   }
-                  className="w-full p-2 border border-gray-300 rounded bg-gray-50"
                 />
                 {pregunta.opciones_respuesta.map((opcion, opcionIndex) => (
-                  <div key={opcion.id} className="flex items-center mt-2">
-                    <input
-                      type="text"
+                  <div key={opcion.id} className="flex items-center gap-2">
+                    <Input
                       value={opcion.texto}
                       onChange={(e) =>
                         setEditExam({
@@ -293,14 +295,12 @@ export default function VerExamenes() {
                           ),
                         })
                       }
-                      className="flex-1 p-2 border border-gray-300 rounded bg-gray-50"
                       placeholder="Opción de respuesta"
                     />
-                    <label className="ml-2 flex items-center space-x-1">
-                      <input
-                        type="checkbox"
+                    <Label className="flex items-center gap-1.5 whitespace-nowrap">
+                      <Checkbox
                         checked={opcion.es_correcta}
-                        onChange={(e) =>
+                        onCheckedChange={(checked) =>
                           setEditExam({
                             ...editExam,
                             preguntas: editExam.preguntas.map((p, index) =>
@@ -312,7 +312,7 @@ export default function VerExamenes() {
                                         i === opcionIndex
                                           ? {
                                               ...o,
-                                              es_correcta: e.target.checked,
+                                              es_correcta: checked === true,
                                             }
                                           : o
                                       ),
@@ -322,48 +322,51 @@ export default function VerExamenes() {
                           })
                         }
                       />
-                      <span>Correcta</span>
-                    </label>
+                      Correcta
+                    </Label>
 
                     <Button
                       type="button"
+                      variant="destructive"
+                      size="sm"
                       onClick={() =>
                         handleDeleteOption(preguntaIndex, opcionIndex)
                       }
-                      className="bg-red-500 text-white hover:bg-red-600 py-1 px-2 ml-2 rounded-md text-sm"
                     >
                       Eliminar Opción
                     </Button>
                   </div>
                 ))}
 
-                <button
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => handleAddOption(preguntaIndex)}
-                  className="mt-2 px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+                  className="w-fit"
                 >
                   Agregar Opción
-                </button>
+                </Button>
               </div>
             ))}
-            <button
+            <Button
+              type="button"
+              variant="secondary"
               onClick={handleAddQuestion}
-              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 mt-4"
+              className="w-fit"
             >
               Agregar Pregunta
-            </button>
-            <div className="flex justify-end mt-4 space-x-4">
-              <button
+            </Button>
+            <div className="flex justify-end gap-4">
+              <Button
                 onClick={handleSaveExam}
-                className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+                className="bg-emerald-600 hover:bg-emerald-700"
               >
                 Guardar Cambios
-              </button>
-              <button
-                onClick={handleBackToList}
-                className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
-              >
+              </Button>
+              <Button variant="outline" onClick={handleBackToList}>
                 Cancelar
-              </button>
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -382,7 +385,7 @@ export default function VerExamenes() {
               {format(new Date(selectedExam.fecha_creacion), "dd/MM/yyyy")}
             </p>
             <h4 className="text-lg font-semibold mt-4">Preguntas:</h4>
-            <ul className="space-y-4 mt-2">
+            <ul className="flex flex-col gap-4 mt-2">
               {selectedExam.preguntas.map((pregunta) => (
                 <li key={pregunta.id} className="border-t pt-2">
                   <p className="font-medium">{pregunta.texto}</p>
@@ -391,7 +394,7 @@ export default function VerExamenes() {
                       <li key={opcion.id}>
                         {opcion.texto}{" "}
                         {opcion.es_correcta && (
-                          <span className="text-green-500">(Correcta)</span>
+                          <span className="text-green-600">(Correcta)</span>
                         )}
                       </li>
                     ))}
@@ -399,19 +402,16 @@ export default function VerExamenes() {
                 </li>
               ))}
             </ul>
-            <div className="flex justify-end mt-6 space-x-4">
-              <button
+            <div className="flex justify-end mt-6 gap-4">
+              <Button
+                className="bg-amber-500 hover:bg-amber-600"
                 onClick={() => handleEditExam(selectedExam)}
-                className="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600"
               >
                 Editar
-              </button>
-              <button
-                onClick={handleBackToList}
-                className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
-              >
+              </Button>
+              <Button variant="outline" onClick={handleBackToList}>
                 Volver
-              </button>
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -422,92 +422,89 @@ export default function VerExamenes() {
               Exámenes Creados
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4">
             {isLoading ? (
-              <div className="flex justify-center items-center py-10">
-                <RotatingLines
-                  strokeColor="blue"
-                  strokeWidth="5"
-                  animationDuration="0.75"
-                  width="50"
-                  visible={true}
-                />
+              <div className="flex flex-col gap-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-24 w-full" />
+                ))}
               </div>
             ) : error ? (
-              <div className="text-red-500 bg-red-100 border border-red-300 rounded p-2 mb-4 text-center">
-                {error}
-              </div>
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             ) : currentExams.length === 0 ? (
               <p className="text-gray-500 text-center py-6">
                 No hay exámenes creados.
               </p>
             ) : (
-              <ul className="space-y-4">
+              <ul className="flex flex-col gap-4">
                 {currentExams.map((examen) => (
-                  <li
-                    key={examen.id}
-                    className="p-4 border border-gray-300 rounded shadow-md bg-white"
-                  >
-                    <h3 className="text-lg font-bold">{examen.titulo}</h3>
-                    <p className="text-gray-600">{examen.descripcion}</p>
-                    <p className="text-sm text-gray-500">
-                      Fecha de creación:{" "}
-                      {format(new Date(examen.fecha_creacion), "dd/MM/yyyy")}
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      Número de preguntas: {examen.preguntas.length}
-                    </p>
-                    <div className="flex justify-end mt-2 space-x-2">
-                      <button
-                        onClick={() => handleExamClick(examen)}
-                        className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                      >
-                        Ver Detalles
-                      </button>
-                      <button
-                        onClick={() => handleEditExam(examen)}
-                        className="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        onClick={() => handleDeleteExam(examen.id)}
-                        className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-                      >
-                        Eliminar
-                      </button>
-                    </div>
+                  <li key={examen.id}>
+                    <Card>
+                      <CardContent className="p-4">
+                        <h3 className="text-lg font-bold">{examen.titulo}</h3>
+                        <p className="text-gray-600">{examen.descripcion}</p>
+                        <p className="text-sm text-gray-500">
+                          Fecha de creación:{" "}
+                          {format(new Date(examen.fecha_creacion), "dd/MM/yyyy")}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          Número de preguntas: {examen.preguntas.length}
+                        </p>
+                        <div className="flex justify-end mt-2 gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() => handleExamClick(examen)}
+                          >
+                            Ver Detalles
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="bg-amber-500 hover:bg-amber-600"
+                            onClick={() => handleEditExam(examen)}
+                          >
+                            Editar
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="destructive">
+                                Eliminar
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>
+                                  ¿Eliminar este examen?
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Esta acción no se puede deshacer. Se
+                                  eliminará "{examen.titulo}" de forma
+                                  permanente.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDeleteExam(examen.id)}
+                                >
+                                  Eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </CardContent>
+                    </Card>
                   </li>
                 ))}
               </ul>
             )}
-            <div className="flex justify-between items-center mt-6">
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className={`px-4 py-2 rounded-md text-sm ${
-                  currentPage === 1
-                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                    : "bg-blue-500 text-white hover:bg-blue-600"
-                }`}
-              >
-                Anterior
-              </button>
-              <p className="text-gray-600">
-                Página {currentPage} de {totalPages}
-              </p>
-              <button
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className={`px-4 py-2 rounded-md text-sm ${
-                  currentPage === totalPages
-                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                    : "bg-blue-500 text-white hover:bg-blue-600"
-                }`}
-              >
-                Siguiente
-              </button>
-            </div>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
           </CardContent>
         </Card>
       )}

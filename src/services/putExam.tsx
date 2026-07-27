@@ -1,3 +1,5 @@
+import { request } from "./http";
+
 export type OpcionRespuesta = {
   id?: number; // Opcional si es una nueva opción
   texto: string;
@@ -84,38 +86,12 @@ export async function updateExam(
   // Validar la estructura y contenido del examen
   validateExam(updatedExam);
 
-  try {
-    const response = await fetch(
-      `${import.meta.env.VITE_BACKEND_URL}/examenes/${examenId}`,
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updatedExam), // Convertir el examen actualizado a JSON
-      }
-    );
-
-    if (!response.ok) {
-      // Obtener detalles del error desde la respuesta del servidor
-      const errorData = await response.json().catch(() => null);
-      if (response.status === 404) {
-        throw new Error(`Examen con ID ${examenId} no encontrado.`);
-      } else if (response.status === 400) {
-        const errorMsg =
-          errorData?.description ||
-          "Solicitud inválida. Verifica los datos enviados.";
-        throw new Error(errorMsg);
-      } else {
-        throw new Error(
-          `Error inesperado al actualizar el examen con ID: ${examenId}`
-        );
-      }
-    }
-
-    console.log(`Examen con ID ${examenId} actualizado exitosamente.`);
-  } catch (error) {
-    console.error(`Error al actualizar el examen con ID ${examenId}:`, error);
-    throw error; // Lanzar el error para manejarlo en la interfaz
-  }
+  await request<void>(
+    `/examenes/${examenId}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(updatedExam),
+    },
+    `Error inesperado al actualizar el examen con ID: ${examenId}`
+  );
 }

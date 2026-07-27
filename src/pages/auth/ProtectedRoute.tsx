@@ -1,22 +1,28 @@
 // components/ProtectedRoute.tsx
-import React from "react";
+import type { ReactElement } from "react";
 import { Navigate } from "react-router-dom";
-import { useAuth } from "./AuthContext"; // Asegúrate de ajustar la ruta si es necesario
+import { useAuth } from "./useAuth";
 
 interface ProtectedRouteProps {
-  children: React.ReactElement;
+  children: ReactElement;
+  allowedRole?: string;
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+export default function ProtectedRoute({
+  children,
+  allowedRole,
+}: ProtectedRouteProps) {
+  const { user, isAuthenticated } = useAuth();
 
   if (!isAuthenticated) {
     // Si el usuario no está autenticado, redirige a la página de inicio de sesión
     return <Navigate to="/login" replace />;
   }
 
-  // Si está autenticado, renderiza el componente hijo
-  return children;
-};
+  if (allowedRole && user?.tipo_usuario !== allowedRole) {
+    return <Navigate to="/login" replace />;
+  }
 
-export default ProtectedRoute;
+  // Si está autenticado y tiene el rol correcto, renderiza el componente hijo
+  return children;
+}

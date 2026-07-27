@@ -36,20 +36,21 @@ export default function ChangePassword() {
     }
 
     try {
-      const response = await changePassword({
+      await changePassword({
         correo: email,
         old_password: oldPassword,
         new_password: newPassword,
       });
 
-      console.log("Respuesta del servidor:", response);
       setIsSuccess(true);
       setError("");
       setEmail("");
       setOldPassword("");
       setNewPassword("");
-    } catch (error: any) {
-      setError(error.message || "Error al cambiar la contraseña.");
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Error al cambiar la contraseña."
+      );
       setIsSuccess(false);
     }
   };
@@ -136,22 +137,20 @@ export default function ChangePassword() {
                     className="pl-10 pr-10 w-full"
                     required
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setShowOldPassword(!showOldPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 flex items-center justify-center p-1 bg-white"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
                     aria-label={
                       showOldPassword
                         ? "Ocultar contraseña antigua"
                         : "Mostrar contraseña antigua"
                     }
                   >
-                    {showOldPassword ? (
-                      <EyeOff className="w-5 h-5 text-gray-500" />
-                    ) : (
-                      <Eye className="w-5 h-5 text-gray-500" />
-                    )}
-                  </button>
+                    {showOldPassword ? <EyeOff /> : <Eye />}
+                  </Button>
                 </div>
               </div>
               <div className="space-y-2">
@@ -169,22 +168,20 @@ export default function ChangePassword() {
                     className="pl-10 pr-10 w-full"
                     required
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 flex items-center justify-center p-1 bg-white"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
                     aria-label={
                       showNewPassword
                         ? "Ocultar nueva contraseña"
                         : "Mostrar nueva contraseña"
                     }
                   >
-                    {showNewPassword ? (
-                      <EyeOff className="w-5 h-5 text-gray-500" />
-                    ) : (
-                      <Eye className="w-5 h-5 text-gray-500" />
-                    )}
-                  </button>
+                    {showNewPassword ? <EyeOff /> : <Eye />}
+                  </Button>
                 </div>
               </div>
               <Button type="submit" className="w-full bg-blue-900">

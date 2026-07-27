@@ -1,3 +1,5 @@
+import { request } from "./http";
+
 export type OpcionRespuesta = {
   id: number;
   texto: string;
@@ -18,23 +20,15 @@ export type Exam = {
   preguntas: Pregunta[];
 };
 
+interface GetExamsResponse {
+  examenes: Exam[];
+}
+
 export async function getAllExams(): Promise<Exam[]> {
-  console.log("Obteniendo lista de exámenes...");
-
-  const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/examenes`, // Ajusta la ruta según tu backend
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }
+  const data = await request<GetExamsResponse>(
+    "/examenes",
+    { method: "GET" },
+    "Error al obtener la lista de exámenes"
   );
-
-  if (!response.ok) {
-    throw new Error("Error al obtener la lista de exámenes");
-  }
-
-  const data = await response.json();
-  return data.examenes; // Asegúrate de devolver el array de exámenes desde el objeto recibido
+  return data.examenes;
 }

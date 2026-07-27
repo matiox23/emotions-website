@@ -7,7 +7,6 @@ import {
   Legend,
   Tooltip,
 } from "recharts";
-// import { text } from "stream/consumers";
 
 interface PieChartCardProps {
   maleStudents: number;

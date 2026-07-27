@@ -1,3 +1,5 @@
+import { request } from "./http";
+
 interface LoginCredentials {
   correo: string;
   password: string;
@@ -14,23 +16,12 @@ interface LoginResponse {
 export async function loginUser(
   credentials: LoginCredentials
 ): Promise<LoginResponse> {
-  console.log("Enviando credenciales de inicio de sesión:", credentials); // Log para ver los datos enviados
-
-  const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/auth/login`,
+  return request<LoginResponse>(
+    "/auth/login",
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
       body: JSON.stringify(credentials),
-    }
+    },
+    "Error en el inicio de sesión"
   );
-
-  if (!response.ok) {
-    throw new Error("Error en el inicio de sesión");
-  }
-
-  const data = await response.json();
-  return data;
 }

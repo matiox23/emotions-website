@@ -6,12 +6,17 @@ import {
   ResultadoPorUsuario,
 } from "@/services/exam_result_by_user";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import Pagination from "@/components/Pagination";
+import { useAuth } from "./auth/useAuth";
 
 export default function ResultadosUsuario() {
   const [resultados, setResultados] = useState<ResultadoPorUsuario[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   // Paginación
   const [currentPage, setCurrentPage] = useState(1);
@@ -25,45 +30,48 @@ export default function ResultadosUsuario() {
     indexOfLastResult
   );
 
-  const fetchResultados = async () => {
-    const userId = localStorage.getItem("userId");
-    if (!userId) {
-      setError("No se encontró el ID del usuario. Por favor, inicia sesión.");
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      const data = await getResultadosByUsuarioId(parseInt(userId, 10));
-      setResultados(data);
-      setError(null);
-    } catch (err: any) {
-      setError(err.message || "Error al cargar los resultados.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchResultados();
-  }, []);
+    const fetchResultados = async () => {
+      if (!user) {
+        setError(
+          "No se encontró el ID del usuario. Por favor, inicia sesión."
+        );
+        setIsLoading(false);
+        return;
+      }
 
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-    }
-  };
+      try {
+        const data = await getResultadosByUsuarioId(user.id);
+        setResultados(data);
+        setError(null);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Error al cargar los resultados."
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchResultados();
+  }, [user]);
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
+      <div className="flex flex-col gap-3 max-w-md mx-auto">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-24 w-full" />
+        ))}
       </div>
     );
   }
 
   if (error) {
-    return <p className="text-red-500 text-center">{error}</p>;
+    return (
+      <Alert variant="destructive" className="max-w-md mx-auto">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
   }
 
   return (
@@ -76,22 +84,20 @@ export default function ResultadosUsuario() {
           No hay resultados disponibles.
         </p>
       ) : (
-        <>
-          <div className="space-y-2 max-w-md  mx-auto">
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2 max-w-md mx-auto w-full">
             {currentResults.map((resultado) => (
               <Card key={resultado.resultado_id} className="shadow-md">
-                <CardHeader>
+                <CardHeader className="flex-row items-center justify-between space-y-0">
                   <h3 className="text-lg font-bold">
                     {resultado.examen_nombre}
                   </h3>
+                  <Badge>{resultado.puntaje}%</Badge>
                 </CardHeader>
                 <CardContent>
                   <p>
                     <strong>Nombre:</strong> {resultado.usuario_nombre}{" "}
                     {resultado.usuario_apellido}
-                  </p>
-                  <p>
-                    <strong>Puntaje:</strong> {resultado.puntaje}
                   </p>
                   <p>
                     <strong>Fecha:</strong>{" "}
@@ -102,35 +108,12 @@ export default function ResultadosUsuario() {
             ))}
           </div>
 
-          {/* Paginación */}
-          <div className="flex justify-center items-center space-x-4 mt-6">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className={`px-4 py-2 rounded-md text-sm ${
-                currentPage === 1
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
-            >
-              Anterior
-            </button>
-            <p className="text-gray-700">
-              Página {currentPage} de {totalPages}
-            </p>
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className={`px-4 py-2 rounded-md text-sm ${
-                currentPage === totalPages
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
-            >
-              Siguiente
-            </button>
-          </div>
-        </>
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </div>
       )}
     </div>
   );

@@ -2,8 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import Pagination from "@/components/Pagination";
 import { motion } from "framer-motion";
-import { Loader2 } from "lucide-react";
 import {
   obtenerResultadosConUsuarios,
   Resultado,
@@ -33,7 +42,7 @@ const itemVariants = {
   },
 };
 
-export default function StudentsTab() {
+export default function EvaluationTab() {
   const [resultados, setResultados] = useState<Resultado[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -58,120 +67,67 @@ export default function StudentsTab() {
 
   const totalPages = Math.ceil(resultados.length / itemsPerPage);
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
-  };
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) setCurrentPage(currentPage - 1);
-  };
-
   return (
     <motion.div
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-6 p-6 bg-gray-50 min-h-screen"
+      className="flex flex-col gap-6 p-6 bg-gray-50 min-h-screen"
     >
       <motion.h2
         variants={itemVariants}
-        className="text-3xl font-bold mb-6 text-customBlue"
+        className="text-3xl font-bold text-customBlue"
       >
         Resultados de Estudiantes
       </motion.h2>
 
       {isLoading ? (
-        <motion.div
-          className="flex justify-center items-center h-64"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-        >
-          <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-        </motion.div>
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
       ) : (
-        <>
+        <div className="flex flex-col gap-4">
           <motion.div variants={itemVariants}>
             <Card className="overflow-hidden transition-shadow duration-300 hover:shadow-lg">
               <CardContent className="p-0">
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr className="bg-gray-100">
-                      <th className="text-left p-4 font-semibold text-gray-600">
-                        Código Estudiante
-                      </th>
-                      <th className="text-left p-4 font-semibold text-gray-600">
-                        Nombre Completo
-                      </th>
-                      <th className="text-left p-4 font-semibold text-gray-600">
-                        Correo Electrónico
-                      </th>
-                      <th className="text-left p-4 font-semibold text-gray-600">
-                        Nombre del Examen
-                      </th>
-                      <th className="text-left p-4 font-semibold text-gray-600">
-                        Puntaje
-                      </th>
-                      <th className="text-left p-4 font-semibold text-gray-600">
-                        Fecha
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {currentItems.map((resultado, index) => (
-                      <motion.tr
-                        key={resultado.resultado_id}
-                        variants={itemVariants}
-                        custom={index}
-                        whileHover={{
-                          backgroundColor: "rgba(59, 130, 246, 0.05)",
-                        }}
-                        className="border-b border-gray-200 last:border-b-0"
-                      >
-                        <td className="p-4">{`00000000${resultado.usuario_id}`}</td>
-                        <td className="p-4">{`${resultado.nombre} ${resultado.apellido}`}</td>
-                        <td className="p-4">{resultado.correo}</td>
-                        <td className="p-4">{resultado.examen_nombre}</td>
-                        <td className="p-4">{resultado.puntaje}</td>
-                        <td className="p-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-gray-100 hover:bg-gray-100">
+                      <TableHead>Código Estudiante</TableHead>
+                      <TableHead>Nombre Completo</TableHead>
+                      <TableHead>Correo Electrónico</TableHead>
+                      <TableHead>Nombre del Examen</TableHead>
+                      <TableHead>Puntaje</TableHead>
+                      <TableHead>Fecha</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {currentItems.map((resultado) => (
+                      <TableRow key={resultado.resultado_id}>
+                        <TableCell>{`00000000${resultado.usuario_id}`}</TableCell>
+                        <TableCell>{`${resultado.nombre} ${resultado.apellido}`}</TableCell>
+                        <TableCell>{resultado.correo}</TableCell>
+                        <TableCell>{resultado.examen_nombre}</TableCell>
+                        <TableCell>{resultado.puntaje}</TableCell>
+                        <TableCell>
                           {new Date(resultado.fecha).toLocaleString()}
-                        </td>
-                      </motion.tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
           </motion.div>
 
-          <div className="flex justify-between items-center mt-4">
-            <button
-              onClick={handlePreviousPage}
-              disabled={currentPage === 1}
-              className={`px-4 py-2 rounded-md ${
-                currentPage === 1
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
-            >
-              Anterior
-            </button>
-            <p className="text-gray-600">
-              Página {currentPage} de {totalPages}
-            </p>
-            <button
-              onClick={handleNextPage}
-              disabled={currentPage === totalPages}
-              className={`px-4 py-2 rounded-md ${
-                currentPage === totalPages
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
-            >
-              Siguiente
-            </button>
-          </div>
-        </>
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </div>
       )}
     </motion.div>
   );

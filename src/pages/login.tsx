@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import { motion } from "framer-motion";
@@ -22,7 +22,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { loginUser } from "../services/auth";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useAuth } from "./auth/useAuth";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -32,6 +33,18 @@ export default function LoginForm() {
   const [error, setError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false); // Estado para el mensaje de éxito
   const navigate = useNavigate();
+  const { login } = useAuth();
+  const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,21 +56,13 @@ export default function LoginForm() {
     }
 
     try {
-      // Llamar al servicio de inicio de sesión
-      const userData = await loginUser({
-        correo: email,
-        password: password,
-        tipo_usuario: userType,
-      });
-
-      // Almacenar el ID del usuario en el localStorage
-      localStorage.setItem("userId", userData.id.toString());
+      await login(email, password, userType);
 
       setIsSuccess(true); // Activa el mensaje de éxito
       setError("");
 
       // Redirigir después de un breve retraso para mostrar el mensaje de éxito
-      setTimeout(() => {
+      redirectTimeoutRef.current = setTimeout(() => {
         const route = userType === "estudiante" ? "/view-estudent" : "/home";
         navigate(route);
         setIsSuccess(false); // Reinicia el estado de éxito después de redirigir
@@ -112,11 +117,11 @@ export default function LoginForm() {
                 ¡Inicio de sesión exitoso!
               </motion.div>
             )}
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} className="flex flex-col gap-4">
               {error && (
-                <div className="p-3 text-sm text-red-500 bg-red-100 border border-red-200 rounded-md">
-                  {error}
-                </div>
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium">
@@ -155,20 +160,18 @@ export default function LoginForm() {
                     className="pl-10 pr-10 w-full"
                     required
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 flex items-center justify-center p-1 bg-white"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-gray-500 hover:bg-transparent"
                     aria-label={
                       showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
                     }
                   >
-                    {showPassword ? (
-                      <EyeOff className="w-5 h-5 text-gray-500" />
-                    ) : (
-                      <Eye className="w-5 h-5 text-gray-500" />
-                    )}
-                  </button>
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </Button>
                 </div>
               </div>
               <div className="space-y-2">
@@ -185,12 +188,12 @@ export default function LoginForm() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button type="submit" className="w-full bg-blue-900">
+              <Button type="submit" className="w-full">
                 Iniciar Sesión
               </Button>
             </form>
           </CardContent>
-          <CardFooter className="flex flex-col space-y-4 sm:flex-row sm:space-y-0 sm:space-x-4">
+          <CardFooter className="flex flex-col gap-4 sm:flex-row">
             <Button
               variant="outline"
               className="w-full sm:w-1/2"
@@ -200,7 +203,7 @@ export default function LoginForm() {
             </Button>
             <Button
               variant="link"
-              className="w-full sm:w-1/2 bg-white text-black"
+              className="w-full sm:w-1/2"
               onClick={() => navigate("/forgot-password")}
             >
               Cambiar Contraseña

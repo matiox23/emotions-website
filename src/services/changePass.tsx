@@ -1,3 +1,5 @@
+import { request } from "./http";
+
 interface PasswordChangeData {
   correo: string;
   old_password: string;
@@ -12,23 +14,12 @@ interface PasswordChangeResponse {
 export async function changePassword(
   data: PasswordChangeData
 ): Promise<PasswordChangeResponse> {
-  console.log("Enviando solicitud de cambio de contraseña:", data); // Log para ver los datos enviados
-
-  const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/users/change-password`,
+  return request<PasswordChangeResponse>(
+    "/users/change-password",
     {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
       body: JSON.stringify(data),
-    }
+    },
+    "Error al cambiar la contraseña"
   );
-
-  if (!response.ok) {
-    throw new Error("Error al cambiar la contraseña");
-  }
-
-  const responseData = await response.json();
-  return responseData;
 }

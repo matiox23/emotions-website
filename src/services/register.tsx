@@ -1,3 +1,5 @@
+import { HttpError, request } from "./http";
+
 export interface UserRegistrationData {
   correo: string;
   nombre: string;
@@ -20,27 +22,24 @@ export interface UserResponse {
 export async function registerUser(
   data: UserRegistrationData
 ): Promise<UserResponse> {
-  console.log("Registrando usuario...");
+  try {
+    const result = await request<UserResponse>(
+      "/users",
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+      "Error en el registro de usuario."
+    );
 
-  const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/users`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
+    // Formatear la fecha en ISO para asegurarse de la consistencia
+    result.fecha_registro = new Date(result.fecha_registro).toISOString();
 
-  if (!response.ok) {
-    if (response.status === 409) {
+    return result;
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 409) {
       throw new Error("Correo ya registrado.");
     }
-    throw new Error("Error en el registro de usuario.");
+    throw error;
   }
-
-  const result: UserResponse = await response.json();
-
-  // Formatear la fecha en ISO para asegurarse de la consistencia
-  result.fecha_registro = new Date(result.fecha_registro).toISOString();
-
-  return result;
 }
