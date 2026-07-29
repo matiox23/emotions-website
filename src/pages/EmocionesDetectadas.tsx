@@ -6,7 +6,26 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from "@/components/ui/empty";
 import Pagination from "@/components/Pagination";
+import { motion } from "framer-motion";
+import { Smile, SearchX } from "lucide-react";
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 15 },
+  visible: { opacity: 1, y: 0 },
+};
 
 export default function EmocionesDetectadas() {
   const [emotions, setEmotions] = useState<EmotionResponse[]>([]);
@@ -67,22 +86,25 @@ export default function EmocionesDetectadas() {
   );
 
   return (
-    <div className="p-4">
-      <h2 className="text-xl md:text-2xl font-bold text-center text-black mb-4">
-        Emociones Detectadas
-      </h2>
-
-      {/* Buscador */}
-      <div className="mb-4 flex justify-center items-center gap-2">
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={containerVariants}
+      className="flex flex-col gap-6"
+    >
+      <motion.div
+        variants={itemVariants}
+        className="flex flex-col sm:flex-row sm:items-center gap-2"
+      >
         <Input
           type="text"
-          placeholder="Buscar por Código de Estudiante"
+          placeholder="Buscar por código de estudiante"
           value={searchId}
           onChange={(e) => setSearchId(e.target.value)}
-          className="w-64"
+          className="sm:w-64"
         />
         <Button onClick={handleSearch}>Buscar</Button>
-      </div>
+      </motion.div>
 
       {isLoading ? (
         <div className="flex flex-col gap-3">
@@ -95,56 +117,86 @@ export default function EmocionesDetectadas() {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : filteredEmotion ? (
-        <Card className="mb-6">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-2">
-              <p>
-                <strong>Código Estudiante:</strong> {filteredEmotion.id_usuario}
-              </p>
-              <Badge>{filteredEmotion.dominant_emotions}</Badge>
-            </div>
-            <p className="mb-1">
-              <strong>Detalles:</strong>
-            </p>
-            {renderDetails(filteredEmotion)}
-          </CardContent>
-        </Card>
+        <motion.div variants={itemVariants}>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="font-mono text-xs text-muted-foreground">
+                  {`ID-${String(filteredEmotion.id_usuario).padStart(6, "0")}`}
+                </p>
+                <Badge className="capitalize">
+                  {filteredEmotion.dominant_emotions}
+                </Badge>
+              </div>
+              <p className="mb-1 text-sm font-medium">Detalles</p>
+              {renderDetails(filteredEmotion)}
+            </CardContent>
+          </Card>
+        </motion.div>
       ) : searchId ? (
-        <p className="text-center text-black">
-          No se encontraron reportes para este Código de Estudiante.
-        </p>
+        <motion.div variants={itemVariants}>
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <SearchX />
+              </EmptyMedia>
+              <EmptyTitle>Sin resultados</EmptyTitle>
+              <EmptyDescription>
+                No se encontraron reportes para el código "{searchId}".
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </motion.div>
+      ) : emotions.length === 0 ? (
+        <motion.div variants={itemVariants}>
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Smile />
+              </EmptyMedia>
+              <EmptyTitle>Sin emociones detectadas</EmptyTitle>
+              <EmptyDescription>
+                Los reportes de emociones de los exámenes aparecerán aquí.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </motion.div>
       ) : (
         // Mostrar lista y paginación si no hay búsqueda activa
         <div className="flex flex-col gap-4">
-          <ul className="flex flex-col gap-4">
+          <motion.ul
+            className="flex flex-col gap-4"
+            variants={containerVariants}
+          >
             {currentEmotions.map((emotion) => (
-              <li key={emotion.id}>
+              <motion.li key={emotion.id} variants={itemVariants}>
                 <Card>
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
-                      <p>
-                        <strong>Código Estudiante:</strong> {"00000000"}
-                        {emotion.id_usuario}
+                      <p className="font-mono text-xs text-muted-foreground">
+                        {`ID-${String(emotion.id_usuario).padStart(6, "0")}`}
                       </p>
-                      <Badge>{emotion.dominant_emotions}</Badge>
+                      <Badge className="capitalize">
+                        {emotion.dominant_emotions}
+                      </Badge>
                     </div>
-                    <p className="mb-1">
-                      <strong>Detalles:</strong>
-                    </p>
+                    <p className="mb-1 text-sm font-medium">Detalles</p>
                     {renderDetails(emotion)}
                   </CardContent>
                 </Card>
-              </li>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
 
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          )}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

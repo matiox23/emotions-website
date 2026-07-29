@@ -2,9 +2,16 @@ import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from "@/components/ui/empty";
+import Pagination from "@/components/Pagination";
 import { motion } from "framer-motion";
+import { BellRing } from "lucide-react";
 import { getAllStudents, Student } from "@/services/getAllStudents";
 
 const containerVariants = {
@@ -83,12 +90,6 @@ export default function NotificationsTab() {
     currentPage * notificationsPerPage
   );
 
-  const handlePageChange = (page: number) => {
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-    }
-  };
-
   return (
     <motion.div
       initial="hidden"
@@ -96,12 +97,13 @@ export default function NotificationsTab() {
       variants={containerVariants}
       className="flex flex-col gap-6"
     >
-      <motion.h2
-        className="text-2xl font-bold mb-6 text-primary"
-        variants={cardVariants}
-      >
-        Notificaciones de Registro de Estudiantes
-      </motion.h2>
+      <motion.div variants={cardVariants}>
+        <p className="text-sm text-muted-foreground">
+          {notifications.length} registro
+          {notifications.length === 1 ? "" : "s"} de estudiante
+          {notifications.length === 1 ? "" : "s"}.
+        </p>
+      </motion.div>
 
       {isLoading ? (
         <div className="flex flex-col gap-3">
@@ -109,13 +111,27 @@ export default function NotificationsTab() {
             <Skeleton key={i} className="h-32 w-full" />
           ))}
         </div>
+      ) : notifications.length === 0 ? (
+        <motion.div variants={cardVariants}>
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <BellRing />
+              </EmptyMedia>
+              <EmptyTitle>Sin notificaciones</EmptyTitle>
+              <EmptyDescription>
+                Los nuevos registros de estudiantes aparecerán aquí.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </motion.div>
       ) : (
         <>
           <motion.div variants={cardVariants}>
-            <Card className="hover:shadow-lg transition-shadow duration-300">
+            <Card className="hover:shadow-md transition-shadow duration-300">
               <CardContent>
                 <motion.ul
-                  className="flex flex-col gap-4"
+                  className="flex flex-col divide-y divide-border"
                   initial="hidden"
                   animate="visible"
                   exit="exit"
@@ -125,14 +141,13 @@ export default function NotificationsTab() {
                     <motion.li
                       key={notification.id}
                       variants={itemVariants}
-                      whileHover={{ scale: 1.02 }}
-                      className="flex flex-col gap-1 border-b pb-2 transition-transform duration-300"
+                      className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">
                           {notification.nombre} {notification.apellido}
                         </span>
-                        <Badge variant="secondary">
+                        <Badge variant="secondary" className="shrink-0">
                           {notification.tipo_usuario.charAt(0).toUpperCase() +
                             notification.tipo_usuario.slice(1).toLowerCase()}
                         </Badge>
@@ -141,8 +156,8 @@ export default function NotificationsTab() {
                         <strong>Correo:</strong> {notification.correo}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        <strong>Código Estudiante:</strong> {"00000000"}
-                        {notification.id}
+                        <strong>Código Estudiante:</strong>{" "}
+                        {`ID-${String(notification.id).padStart(6, "0")}`}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         <strong>Sexo:</strong>{" "}
@@ -150,7 +165,7 @@ export default function NotificationsTab() {
                           notification.sexo.slice(1).toLocaleLowerCase()}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        <strong>Fecha y Hora de Registro:</strong>{" "}
+                        <strong>Fecha y hora de registro:</strong>{" "}
                         {new Date(notification.fecha_registro).toLocaleString()}
                       </div>
                     </motion.li>
@@ -160,36 +175,13 @@ export default function NotificationsTab() {
             </Card>
           </motion.div>
 
-          {/* Paginado */}
-          <div className="flex justify-center items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-            >
-              Anterior
-            </Button>
-            {Array.from({ length: totalPages }, (_, index) => (
-              <Button
-                key={index + 1}
-                variant={currentPage === index + 1 ? "default" : "outline"}
-                size="sm"
-                onClick={() => handlePageChange(index + 1)}
-                className={cn("w-9")}
-              >
-                {index + 1}
-              </Button>
-            ))}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-            >
-              Siguiente
-            </Button>
-          </div>
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          )}
         </>
       )}
     </motion.div>

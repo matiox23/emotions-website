@@ -2,7 +2,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -17,6 +23,14 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import Pagination from "@/components/Pagination";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from "@/components/ui/empty";
+import { FileQuestion } from "lucide-react";
 import { getAllExams, Exam } from "@/services/getExams";
 import { enviarRespuestas, ResultadoRequest } from "@/services/sendResults";
 import { format } from "date-fns";
@@ -213,7 +227,7 @@ export default function VerExamenes() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-start p-4 bg-gradient-to-br overflow-x-hidden">
+    <div className="flex flex-col items-center w-full">
       {/* Modal de resultado */}
       <Dialog open={showResultModal} onOpenChange={setShowResultModal}>
         <DialogContent className="text-center sm:max-w-sm">
@@ -233,7 +247,7 @@ export default function VerExamenes() {
       </Dialog>
 
       {selectedExam ? (
-        <div className="flex w-full max-w-5xl gap-4">
+        <div className="flex flex-col md:flex-row w-full max-w-5xl gap-4">
           {/* Contenedor de Preguntas */}
           <Card className="flex-1">
             <CardHeader>
@@ -306,7 +320,7 @@ export default function VerExamenes() {
           </Card>
 
           {/* Contenedor de Cámara */}
-          <Card className="w-1/3 sticky top-4 h-fit">
+          <Card className="w-full md:w-1/3 md:sticky md:top-4 h-fit">
             <CardHeader>
               <CardTitle className="text-xl font-bold text-center">
                 Cámara
@@ -348,8 +362,12 @@ export default function VerExamenes() {
         <Card className="w-full max-w-4xl">
           <CardHeader>
             <CardTitle className="text-2xl font-bold text-center">
-              Exámenes Creados
+              Exámenes Disponibles
             </CardTitle>
+            <CardDescription className="text-center">
+              {examenes.length} examen{examenes.length === 1 ? "" : "es"}{" "}
+              disponible{examenes.length === 1 ? "" : "s"} para rendir.
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {isLoading ? (
@@ -363,9 +381,17 @@ export default function VerExamenes() {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             ) : currentExams.length === 0 ? (
-              <p className="text-muted-foreground text-center py-6">
-                No hay exámenes creados.
-              </p>
+              <Empty className="border border-dashed">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <FileQuestion />
+                  </EmptyMedia>
+                  <EmptyTitle>No hay exámenes disponibles</EmptyTitle>
+                  <EmptyDescription>
+                    Cuando tu profesor publique un examen, aparecerá aquí.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <ul className="flex flex-col gap-4">
                 {currentExams.map((examen) => (
@@ -391,11 +417,13 @@ export default function VerExamenes() {
               </ul>
             )}
 
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-            />
+            {totalPages > 1 && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
+            )}
           </CardContent>
         </Card>
       )}

@@ -11,7 +11,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from "@/components/ui/empty";
 import Pagination from "@/components/Pagination";
+import { ClipboardList } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   obtenerResultadosConUsuarios,
@@ -72,14 +80,14 @@ export default function EvaluationTab() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="flex flex-col gap-6 p-6 bg-muted/30 min-h-screen"
+      className="flex flex-col gap-6"
     >
-      <motion.h2
-        variants={itemVariants}
-        className="text-3xl font-bold text-primary"
-      >
-        Resultados de Estudiantes
-      </motion.h2>
+      <motion.div variants={itemVariants}>
+        <p className="text-sm text-muted-foreground">
+          {resultados.length} resultado{resultados.length === 1 ? "" : "s"} de
+          examen registrado{resultados.length === 1 ? "" : "s"}.
+        </p>
+      </motion.div>
 
       {isLoading ? (
         <div className="flex flex-col gap-2">
@@ -87,18 +95,33 @@ export default function EvaluationTab() {
             <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
+      ) : resultados.length === 0 ? (
+        <motion.div variants={itemVariants}>
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ClipboardList />
+              </EmptyMedia>
+              <EmptyTitle>Sin resultados todavía</EmptyTitle>
+              <EmptyDescription>
+                Cuando los estudiantes completen exámenes, sus resultados
+                aparecerán aquí.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </motion.div>
       ) : (
         <div className="flex flex-col gap-4">
           <motion.div variants={itemVariants}>
-            <Card className="overflow-hidden transition-shadow duration-300 hover:shadow-lg">
-              <CardContent className="p-0">
+            <Card className="overflow-hidden transition-shadow duration-300 hover:shadow-md">
+              <CardContent className="p-0 overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted hover:bg-muted">
-                      <TableHead>Código Estudiante</TableHead>
-                      <TableHead>Nombre Completo</TableHead>
-                      <TableHead>Correo Electrónico</TableHead>
-                      <TableHead>Nombre del Examen</TableHead>
+                      <TableHead>Código</TableHead>
+                      <TableHead>Nombre completo</TableHead>
+                      <TableHead>Correo electrónico</TableHead>
+                      <TableHead>Examen</TableHead>
                       <TableHead>Puntaje</TableHead>
                       <TableHead>Fecha</TableHead>
                     </TableRow>
@@ -106,12 +129,20 @@ export default function EvaluationTab() {
                   <TableBody>
                     {currentItems.map((resultado) => (
                       <TableRow key={resultado.resultado_id}>
-                        <TableCell>{`00000000${resultado.usuario_id}`}</TableCell>
-                        <TableCell>{`${resultado.nombre} ${resultado.apellido}`}</TableCell>
-                        <TableCell>{resultado.correo}</TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {`ID-${String(resultado.usuario_id).padStart(6, "0")}`}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {resultado.nombre} {resultado.apellido}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {resultado.correo}
+                        </TableCell>
                         <TableCell>{resultado.examen_nombre}</TableCell>
-                        <TableCell>{resultado.puntaje}</TableCell>
-                        <TableCell>
+                        <TableCell className="font-medium">
+                          {resultado.puntaje}%
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
                           {new Date(resultado.fecha).toLocaleString()}
                         </TableCell>
                       </TableRow>
@@ -122,11 +153,13 @@ export default function EvaluationTab() {
             </Card>
           </motion.div>
 
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          )}
         </div>
       )}
     </motion.div>

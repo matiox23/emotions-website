@@ -28,6 +28,14 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import Pagination from "@/components/Pagination";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from "@/components/ui/empty";
+import { FileQuestion } from "lucide-react";
 import { getAllExams, Exam } from "@/services/getExams";
 import { deleteExam } from "@/services/deleteExam";
 import { updateExam } from "@/services/putExam";
@@ -134,18 +142,42 @@ export default function VerExamenes() {
     }
 
     try {
+      // Las preguntas/opciones agregadas localmente (handleAddQuestion,
+      // handleAddOption) reciben un id temporal (Date.now()) solo para
+      // poder renderizarse como key de React. Ese id no existe en el
+      // backend, así que hay que compararlo contra el examen original y
+      // omitirlo (undefined) para que el backend las cree como nuevas en
+      // vez de intentar actualizar una pregunta/opción inexistente.
+      const original = examenes.find((examen) => examen.id === editExam.id);
+      const originalPreguntaIds = new Set(
+        original?.preguntas.map((p) => p.id) ?? []
+      );
+      const originalOpcionIdsByPregunta = new Map(
+        original?.preguntas.map((p) => [
+          p.id,
+          new Set(p.opciones_respuesta.map((o) => o.id)),
+        ]) ?? []
+      );
+
       const updatedExam: ExamUpdateDTO = {
         titulo: editExam.titulo,
         descripcion: editExam.descripcion,
-        preguntas: editExam.preguntas.map((pregunta) => ({
-          id: pregunta.id,
-          texto: pregunta.texto,
-          opciones_respuesta: pregunta.opciones_respuesta.map((opcion) => ({
-            id: opcion.id,
-            texto: opcion.texto,
-            es_correcta: opcion.es_correcta,
-          })),
-        })),
+        preguntas: editExam.preguntas.map((pregunta) => {
+          const isExistingPregunta = originalPreguntaIds.has(pregunta.id);
+          const originalOpcionIds = originalOpcionIdsByPregunta.get(
+            pregunta.id
+          );
+
+          return {
+            id: isExistingPregunta ? pregunta.id : undefined,
+            texto: pregunta.texto,
+            opciones_respuesta: pregunta.opciones_respuesta.map((opcion) => ({
+              id: originalOpcionIds?.has(opcion.id) ? opcion.id : undefined,
+              texto: opcion.texto,
+              es_correcta: opcion.es_correcta,
+            })),
+          };
+        }),
       };
 
       await updateExam(editExam.id, updatedExam);
@@ -227,7 +259,7 @@ export default function VerExamenes() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-start p-4 bg-gradient-to-br">
+    <div className="flex flex-col items-center">
       {editExam ? (
         <Card className="w-full max-w-4xl">
           <CardHeader>
@@ -418,7 +450,7 @@ export default function VerExamenes() {
             </ul>
             <div className="flex justify-end mt-6 gap-4">
               <Button
-                className="bg-amber-500 hover:bg-amber-600"
+                variant="secondary"
                 onClick={() => handleEditExam(selectedExam)}
               >
                 Editar
@@ -448,9 +480,17 @@ export default function VerExamenes() {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             ) : currentExams.length === 0 ? (
-              <p className="text-muted-foreground text-center py-6">
-                No hay exámenes creados.
-              </p>
+              <Empty className="border border-dashed">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <FileQuestion />
+                  </EmptyMedia>
+                  <EmptyTitle>No hay exámenes creados</EmptyTitle>
+                  <EmptyDescription>
+                    Los exámenes que crees aparecerán aquí.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <ul className="flex flex-col gap-4">
                 {currentExams.map((examen) => (
@@ -475,7 +515,7 @@ export default function VerExamenes() {
                           </Button>
                           <Button
                             size="sm"
-                            className="bg-amber-500 hover:bg-amber-600"
+                            variant="secondary"
                             onClick={() => handleEditExam(examen)}
                           >
                             Editar
@@ -514,11 +554,13 @@ export default function VerExamenes() {
                 ))}
               </ul>
             )}
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-            />
+            {totalPages > 1 && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
+            )}
           </CardContent>
         </Card>
       )}
