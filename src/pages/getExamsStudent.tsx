@@ -10,8 +10,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Field,
+  FieldLabel,
+  FieldTitle,
+  FieldSet,
+  FieldLegend,
+} from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -77,6 +85,20 @@ export default function VerExamenes() {
   const [showResultModal, setShowResultModal] = useState(false);
   const [resultScore, setResultScore] = useState<number | null>(null);
 
+  // Conectar el stream al elemento <video> vía efecto (no en un callback
+  // ref inline): un ref inline se re-ejecuta en cada re-render del
+  // componente (p. ej. al marcar una respuesta), reasignando srcObject y
+  // llamando play() de nuevo, lo que hacía parpadear el video.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && stream && isCameraOn) {
+      video.srcObject = stream;
+      video.play().catch(() => {
+        // El autoplay puede rechazarse; el atributo muted lo evita.
+      });
+    }
+  }, [stream, isCameraOn, selectedExam]);
+
   useEffect(() => {
     const fetchExamenes = async () => {
       try {
@@ -91,6 +113,8 @@ export default function VerExamenes() {
 
     fetchExamenes();
   }, []);
+
+  const answeredCount = respuestas.filter((r) => r.opcionId !== null).length;
 
   const indexOfLastExam = currentPage * examsPerPage;
   const indexOfFirstExam = indexOfLastExam - examsPerPage;
@@ -247,33 +271,49 @@ export default function VerExamenes() {
       </Dialog>
 
       {selectedExam ? (
-        <div className="flex flex-col md:flex-row w-full max-w-5xl gap-4">
+        <div className="w-full max-w-3xl">
           {/* Contenedor de Preguntas */}
-          <Card className="flex-1">
-            <CardHeader>
-              <CardTitle className="text-2xl font-bold text-center">
-                Resolver Examen
-              </CardTitle>
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 border-b pb-6">
+              <div>
+                <CardTitle className="text-xl font-bold">
+                  {selectedExam.titulo}
+                </CardTitle>
+                {selectedExam.descripcion && (
+                  <CardDescription className="mt-1">
+                    {selectedExam.descripcion}
+                  </CardDescription>
+                )}
+              </div>
+              <Badge variant="secondary" className="shrink-0">
+                {answeredCount}/{selectedExam.preguntas.length} respondidas
+              </Badge>
             </CardHeader>
-            <CardContent>
-              <h3 className="text-xl font-bold">{selectedExam.titulo}</h3>
-              <p className="text-muted-foreground">{selectedExam.descripcion}</p>
-              <p className="text-sm text-muted-foreground">
-                Fecha de creación:{" "}
-                {format(new Date(selectedExam.fecha_creacion), "dd/MM/yyyy")}
-              </p>
-
+            <CardContent className="flex flex-col gap-6 pt-6">
               {error && (
-                <Alert variant="destructive" className="mt-4">
+                <Alert variant="destructive">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
 
-              <h4 className="text-lg font-semibold mt-4">Preguntas:</h4>
-              <ul className="flex flex-col gap-4 mt-2">
-                {selectedExam.preguntas.map((pregunta) => (
-                  <li key={pregunta.id} className="border-t pt-2">
-                    <p className="font-medium mb-2">{pregunta.texto}</p>
+              {!isCameraOn && (
+                <Alert>
+                  <AlertDescription>
+                    Activa la cámara para poder enviar tus respuestas.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <div className="flex flex-col gap-6">
+                {selectedExam.preguntas.map((pregunta, index) => (
+                  <FieldSet key={pregunta.id} className="gap-3">
+                    <FieldLegend variant="label" className="text-base">
+                      <span className="text-muted-foreground font-normal">
+                        Pregunta {index + 1}
+                      </span>
+                      <br />
+                      {pregunta.texto}
+                    </FieldLegend>
                     <RadioGroup
                       value={
                         respuestas
@@ -284,27 +324,30 @@ export default function VerExamenes() {
                         handleOptionChange(pregunta.id, Number(value))
                       }
                       disabled={!isCameraOn}
-                      className="ml-4 gap-2"
+                      className="gap-2"
                     >
                       {pregunta.opciones_respuesta.map((opcion) => (
-                        <div
+                        <FieldLabel
                           key={opcion.id}
-                          className="flex items-center gap-2"
+                          htmlFor={`opcion-${opcion.id}`}
                         >
-                          <RadioGroupItem
-                            value={opcion.id.toString()}
-                            id={`opcion-${opcion.id}`}
-                          />
-                          <Label htmlFor={`opcion-${opcion.id}`}>
-                            {opcion.texto}
-                          </Label>
-                        </div>
+                          <Field orientation="horizontal">
+                            <FieldTitle>{opcion.texto}</FieldTitle>
+                            <RadioGroupItem
+                              value={opcion.id.toString()}
+                              id={`opcion-${opcion.id}`}
+                            />
+                          </Field>
+                        </FieldLabel>
                       ))}
                     </RadioGroup>
-                  </li>
+                  </FieldSet>
                 ))}
-              </ul>
-              <div className="flex gap-4 mt-6">
+              </div>
+
+              <Separator />
+
+              <div className="flex gap-3">
                 <Button
                   onClick={handleSubmit}
                   disabled={!isCameraOn}
@@ -319,44 +362,42 @@ export default function VerExamenes() {
             </CardContent>
           </Card>
 
-          {/* Contenedor de Cámara */}
-          <Card className="w-full md:w-1/3 md:sticky md:top-4 h-fit">
-            <CardHeader>
-              <CardTitle className="text-xl font-bold text-center">
-                Cámara
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex items-center justify-center">
-              {isCameraOn ? (
-                <div className="relative w-full">
-                  <video
-                    ref={(video) => {
-                      videoRef.current = video;
-                      if (video && stream) {
-                        video.srcObject = stream;
-                        video.play();
-                      }
-                    }}
-                    className="w-full h-64 bg-black rounded-md object-cover"
-                  />
-                  <canvas
-                    ref={maskCanvasRef}
-                    className="absolute inset-0 h-64 w-full object-cover pointer-events-none"
-                  />
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={stopCamera}
-                    className="absolute top-2 right-2"
-                  >
-                    Apagar Cámara
-                  </Button>
-                </div>
-              ) : (
-                <Button onClick={startCamera}>Activar Cámara</Button>
-              )}
-            </CardContent>
-          </Card>
+          {/* Cámara flotante: fija en pantalla para que siga visible
+              mientras el estudiante hace scroll por las preguntas. */}
+          <div className="fixed bottom-4 right-4 z-50 w-56 sm:w-64 overflow-hidden rounded-lg border bg-card shadow-lg">
+            {isCameraOn ? (
+              <div className="relative">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-40 sm:h-44 bg-black object-cover"
+                />
+                <canvas
+                  ref={maskCanvasRef}
+                  className="absolute inset-0 h-full w-full object-cover pointer-events-none"
+                />
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={stopCamera}
+                  className="absolute top-2 right-2"
+                >
+                  Apagar
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2 p-4 text-center">
+                <p className="text-sm text-muted-foreground">
+                  La cámara debe estar activa durante el examen.
+                </p>
+                <Button size="sm" onClick={startCamera}>
+                  Activar Cámara
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       ) : (
         <Card className="w-full max-w-4xl">
