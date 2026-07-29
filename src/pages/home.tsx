@@ -79,15 +79,15 @@ const App: React.FC = () => {
           transition={{ duration: 1, delay: 0.2 }}
           className="w-full py-12 md:py-24 lg:py-32 bg-background"
         >
-          <div className="px-4 md:px-6 w-full">
+          <div className="px-4 md:px-6 w-full max-w-5xl mx-auto">
             <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl text-center mb-8">
               Características principales
             </h2>
-            <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 justify-items-center">
               <motion.div
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="flex flex-col items-center gap-3 p-4 rounded-lg border border-border"
+                className="flex flex-col items-center gap-3 p-4 rounded-lg border border-border w-full max-w-xs"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                   <CheckCircle className="h-6 w-6 text-primary" />
@@ -101,7 +101,7 @@ const App: React.FC = () => {
               <motion.div
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="flex flex-col items-center gap-3 p-4 rounded-lg border border-border"
+                className="flex flex-col items-center gap-3 p-4 rounded-lg border border-border w-full max-w-xs"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                   <Clock className="h-6 w-6 text-primary" />
@@ -115,7 +115,7 @@ const App: React.FC = () => {
               <motion.div
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="flex flex-col items-center gap-3 p-4 rounded-lg border border-border"
+                className="flex flex-col items-center gap-3 p-4 rounded-lg border border-border w-full max-w-xs"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                   <BookOpen className="h-6 w-6 text-primary" />
