@@ -323,11 +323,11 @@ export default function VerExamenes() {
                         video.play();
                       }
                     }}
-                    className="w-full h-64 bg-black rounded-md"
+                    className="w-full h-64 bg-black rounded-md object-cover"
                   />
                   <canvas
                     ref={maskCanvasRef}
-                    className="absolute inset-0 h-64 w-full pointer-events-none"
+                    className="absolute inset-0 h-64 w-full object-cover pointer-events-none"
                   />
                   <Button
                     variant="destructive"

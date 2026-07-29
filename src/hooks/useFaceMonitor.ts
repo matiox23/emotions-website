@@ -2,9 +2,14 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import type { IPoint } from "face-api.js";
 import { loadFaceApiModels, type FaceApiModule } from "@/lib/faceapi";
 
-const DETECTION_INTERVAL_MS = 400;
+const DETECTION_INTERVAL_MS = 250;
 const LOOK_AWAY_OFFSET_THRESHOLD = 0.25;
 const LOOK_AWAY_GRACE_MS = 1500;
+/** Cuántos ciclos de detección fallidos se toleran antes de borrar la
+ * máscara. Un solo frame sin rostro (parpadeo, movimiento brusco) no debe
+ * hacer que la malla desaparezca y reaparezca — solo se limpia el canvas
+ * tras perder el rostro de forma sostenida. */
+const MISS_TOLERANCE_MS = DETECTION_INTERVAL_MS * 2.5;
 
 interface UseFaceMonitorOptions {
   videoRef: RefObject<HTMLVideoElement>;
@@ -73,6 +78,10 @@ export function useFaceMonitor({
   const isWarningRef = useRef(false);
   const onLookAwayRef = useRef(onLookAway);
   const onLookBackRef = useRef(onLookBack);
+  const lastMatchedSizeRef = useRef<{ width: number; height: number } | null>(
+    null
+  );
+  const lastDetectionAtRef = useRef<number | null>(null);
   onLookAwayRef.current = onLookAway;
   onLookBackRef.current = onLookBack;
 
@@ -142,18 +151,41 @@ export function useFaceMonitor({
 
       if (cancelled) return;
 
-      faceapi.matchDimensions(canvas, displaySize);
-      const context = canvas.getContext("2d");
-      context?.clearRect(0, 0, canvas.width, canvas.height);
+      // matchDimensions reasigna canvas.width/height, lo que el navegador
+      // trata como un resize y borra el contenido del canvas aunque el
+      // tamaño no haya cambiado. Solo se llama cuando realmente cambia,
+      // para no parpadear la máscara en cada ciclo de detección.
+      const lastSize = lastMatchedSizeRef.current;
+      if (
+        !lastSize ||
+        lastSize.width !== displaySize.width ||
+        lastSize.height !== displaySize.height
+      ) {
+        faceapi.matchDimensions(canvas, displaySize);
+        lastMatchedSizeRef.current = displaySize;
+      }
 
       if (!detection) {
-        setFaceDetected(false);
-        setIsLookingAtScreen(false);
+        // Un solo frame sin rostro (parpadeo, giro rápido) no borra la
+        // máscara de inmediato: se conserva el último dibujo mientras la
+        // ausencia no se sostenga por MISS_TOLERANCE_MS.
+        const sinceLastDetection = lastDetectionAtRef.current
+          ? Date.now() - lastDetectionAtRef.current
+          : Infinity;
+        if (sinceLastDetection >= MISS_TOLERANCE_MS) {
+          canvas
+            .getContext("2d")
+            ?.clearRect(0, 0, canvas.width, canvas.height);
+          setFaceDetected(false);
+          setIsLookingAtScreen(false);
+        }
         handleLookAway();
         return;
       }
 
+      lastDetectionAtRef.current = Date.now();
       const resized = faceapi.resizeResults(detection, displaySize);
+      canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
       faceapi.draw.drawFaceLandmarks(canvas, resized);
 
       const lookingAtScreen = isLookingAtCamera(resized.landmarks.positions);
@@ -173,6 +205,8 @@ export function useFaceMonitor({
       clearInterval(intervalId);
       lookAwaySinceRef.current = null;
       isWarningRef.current = false;
+      lastMatchedSizeRef.current = null;
+      lastDetectionAtRef.current = null;
     };
   }, [enabled, isLoading, error, videoRef, canvasRef]);
 

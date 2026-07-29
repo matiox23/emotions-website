@@ -101,7 +101,7 @@ export default function CameraComponent({
         />
         <canvas
           ref={canvasRef}
-          className="absolute inset-0 h-full w-full pointer-events-none"
+          className="absolute inset-0 h-full w-full object-cover pointer-events-none"
         />
         {!isCameraActive && (
           <div className="flex items-center justify-center h-full">
