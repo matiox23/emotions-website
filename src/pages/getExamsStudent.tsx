@@ -218,7 +218,7 @@ export default function VerExamenes() {
       <Dialog open={showResultModal} onOpenChange={setShowResultModal}>
         <DialogContent className="text-center sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-green-600">
+            <DialogTitle className="text-success">
               ¡Examen enviado exitosamente!
             </DialogTitle>
             <DialogDescription>
@@ -294,7 +294,7 @@ export default function VerExamenes() {
                 <Button
                   onClick={handleSubmit}
                   disabled={!isCameraOn}
-                  className="bg-emerald-600 hover:bg-emerald-700"
+                  variant="success"
                 >
                   Enviar Respuestas
                 </Button>

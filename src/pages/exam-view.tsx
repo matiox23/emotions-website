@@ -197,7 +197,7 @@ export default function ExamInterface() {
             {currentQuestionIndex === questionsData.length - 1 ? (
               <Button
                 onClick={submitExam}
-                className="bg-emerald-600 hover:bg-emerald-700"
+                variant="success"
                 disabled={answers[currentQuestionIndex] === -1}
               >
                 Enviar Examen

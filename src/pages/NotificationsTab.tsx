@@ -94,7 +94,7 @@ export default function NotificationsTab() {
       initial="hidden"
       animate="visible"
       variants={containerVariants}
-      className="space-y-6"
+      className="flex flex-col gap-6"
     >
       <motion.h2
         className="text-2xl font-bold mb-6 text-primary"

@@ -7,6 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldSet,
+  FieldLegend,
+} from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -229,28 +236,38 @@ export default function VerExamenes() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label>Título del Examen</Label>
-              <Input
-                value={editExam.titulo}
-                onChange={(e) =>
-                  setEditExam({ ...editExam, titulo: e.target.value })
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label>Descripción</Label>
-              <Textarea
-                value={editExam.descripcion ?? ""}
-                onChange={(e) =>
-                  setEditExam({ ...editExam, descripcion: e.target.value })
-                }
-              />
-            </div>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="edit-titulo">
+                  Título del Examen
+                </FieldLabel>
+                <Input
+                  id="edit-titulo"
+                  value={editExam.titulo}
+                  onChange={(e) =>
+                    setEditExam({ ...editExam, titulo: e.target.value })
+                  }
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="edit-descripcion">
+                  Descripción
+                </FieldLabel>
+                <Textarea
+                  id="edit-descripcion"
+                  value={editExam.descripcion ?? ""}
+                  onChange={(e) =>
+                    setEditExam({ ...editExam, descripcion: e.target.value })
+                  }
+                />
+              </Field>
+            </FieldGroup>
             {editExam.preguntas.map((pregunta, preguntaIndex) => (
-              <div key={pregunta.id} className="flex flex-col gap-2 border-b pb-4">
+              <FieldSet key={pregunta.id} className="border-b pb-4 gap-3">
                 <div className="flex justify-between items-center">
-                  <Label>Pregunta {preguntaIndex + 1}</Label>
+                  <FieldLegend variant="label">
+                    Pregunta {preguntaIndex + 1}
+                  </FieldLegend>
                   <Button
                     type="button"
                     variant="destructive"
@@ -347,7 +364,7 @@ export default function VerExamenes() {
                 >
                   Agregar Opción
                 </Button>
-              </div>
+              </FieldSet>
             ))}
             <Button
               type="button"
@@ -358,10 +375,7 @@ export default function VerExamenes() {
               Agregar Pregunta
             </Button>
             <div className="flex justify-end gap-4">
-              <Button
-                onClick={handleSaveExam}
-                className="bg-emerald-600 hover:bg-emerald-700"
-              >
+              <Button onClick={handleSaveExam} variant="success">
                 Guardar Cambios
               </Button>
               <Button variant="outline" onClick={handleBackToList}>
@@ -394,7 +408,7 @@ export default function VerExamenes() {
                       <li key={opcion.id}>
                         {opcion.texto}{" "}
                         {opcion.es_correcta && (
-                          <span className="text-green-600">(Correcta)</span>
+                          <span className="text-success">(Correcta)</span>
                         )}
                       </li>
                     ))}

@@ -7,6 +7,14 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldError,
+  FieldSet,
+  FieldLegend,
+} from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import {
@@ -171,44 +179,42 @@ export default function CrearExamenForm() {
           )}
           <form onSubmit={handleSubmit}>
             <div className="flex flex-col gap-4">
-              <div>
-                <Label htmlFor="titulo">Título del Examen</Label>
-                <Input
-                  id="titulo"
-                  type="text"
-                  value={titulo}
-                  onChange={(e) => setTitulo(e.target.value)}
-                  aria-invalid={errors.titulo}
-                  minLength={3}
-                />
-                {errors.titulo && (
-                  <p className="text-destructive text-sm">
-                    Este campo es obligatorio.
-                  </p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="descripcion">Descripción</Label>
-                <Input
-                  id="descripcion"
-                  type="text"
-                  value={descripcion}
-                  onChange={(e) => setDescripcion(e.target.value)}
-                  aria-invalid={errors.descripcion}
-                  minLength={3}
-                />
-                {errors.descripcion && (
-                  <p className="text-destructive text-sm">
-                    Este campo es obligatorio.
-                  </p>
-                )}
-              </div>
+              <FieldGroup>
+                <Field data-invalid={errors.titulo}>
+                  <FieldLabel htmlFor="titulo">Título del Examen</FieldLabel>
+                  <Input
+                    id="titulo"
+                    type="text"
+                    value={titulo}
+                    onChange={(e) => setTitulo(e.target.value)}
+                    aria-invalid={errors.titulo}
+                    minLength={3}
+                  />
+                  {errors.titulo && (
+                    <FieldError>Este campo es obligatorio.</FieldError>
+                  )}
+                </Field>
+                <Field data-invalid={errors.descripcion}>
+                  <FieldLabel htmlFor="descripcion">Descripción</FieldLabel>
+                  <Input
+                    id="descripcion"
+                    type="text"
+                    value={descripcion}
+                    onChange={(e) => setDescripcion(e.target.value)}
+                    aria-invalid={errors.descripcion}
+                    minLength={3}
+                  />
+                  {errors.descripcion && (
+                    <FieldError>Este campo es obligatorio.</FieldError>
+                  )}
+                </Field>
+              </FieldGroup>
               {preguntas.map((pregunta, preguntaIndex) => (
-                <div key={preguntaIndex} className="border-t pt-4 relative">
+                <FieldSet key={preguntaIndex} className="border-t pt-4 gap-3">
                   <div className="flex items-center justify-between">
-                    <Label className="font-bold">
+                    <FieldLegend variant="label">
                       Pregunta {preguntaIndex + 1}
-                    </Label>
+                    </FieldLegend>
 
                     <Button
                       type="button"
@@ -220,25 +226,27 @@ export default function CrearExamenForm() {
                       Eliminar Pregunta
                     </Button>
                   </div>
-                  <Input
-                    minLength={3}
-                    type="text"
-                    value={pregunta.texto}
-                    onChange={(e) =>
-                      handlePreguntaChange(preguntaIndex, e.target.value)
-                    }
-                    aria-invalid={errors[`pregunta-${preguntaIndex}`]}
-                  />
-                  {errors[`pregunta-${preguntaIndex}`] && (
-                    <p className="text-destructive text-sm">
-                      Este campo es obligatorio.
-                    </p>
-                  )}
-                  {errors[`pregunta-${preguntaIndex}-sin-correcta`] && (
-                    <p className="text-destructive text-sm">
-                      Debe marcar al menos una opción como correcta.
-                    </p>
-                  )}
+                  <Field
+                    data-invalid={errors[`pregunta-${preguntaIndex}`]}
+                  >
+                    <Input
+                      minLength={3}
+                      type="text"
+                      value={pregunta.texto}
+                      onChange={(e) =>
+                        handlePreguntaChange(preguntaIndex, e.target.value)
+                      }
+                      aria-invalid={errors[`pregunta-${preguntaIndex}`]}
+                    />
+                    {errors[`pregunta-${preguntaIndex}`] && (
+                      <FieldError>Este campo es obligatorio.</FieldError>
+                    )}
+                    {errors[`pregunta-${preguntaIndex}-sin-correcta`] && (
+                      <FieldError>
+                        Debe marcar al menos una opción como correcta.
+                      </FieldError>
+                    )}
+                  </Field>
                   {pregunta.opciones_respuesta.map((opcion, opcionIndex) => (
                     <div
                       key={opcionIndex}
@@ -299,7 +307,7 @@ export default function CrearExamenForm() {
                   >
                     Agregar Opción
                   </Button>
-                </div>
+                </FieldSet>
               ))}
               <Button
                 type="button"

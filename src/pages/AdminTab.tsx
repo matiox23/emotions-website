@@ -12,7 +12,7 @@ export default function AdminTab() {
       initial="hidden"
       animate="visible"
       transition={{ staggerChildren: 0.1 }}
-      className="space-y-6"
+      className="flex flex-col gap-6"
     >
       {/* Título animado */}
       <motion.h2

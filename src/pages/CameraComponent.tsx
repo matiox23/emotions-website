@@ -87,7 +87,7 @@ export default function CameraComponent({
   }, [isCameraActive, isLoading, faceDetected, setDetectionStatus]);
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="aspect-video bg-muted rounded-lg overflow-hidden relative">
         <video
           ref={videoRef}

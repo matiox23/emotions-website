@@ -1,9 +1,20 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldError,
+} from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import {
   Card,
   CardContent,
@@ -229,12 +240,13 @@ const Register: React.FC = () => {
             >
               {/* Paso 1: Nombre y Apellido */}
               {step === 1 && (
-                <>
-                  <div className="flex flex-col gap-2">
-                    <Label className="flex items-center gap-2">
+                <FieldGroup>
+                  <Field data-invalid={!!fieldErrors.name}>
+                    <FieldLabel htmlFor="name" className="flex items-center gap-2">
                       <FaUser /> Nombre
-                    </Label>
+                    </FieldLabel>
                     <Input
+                      id="name"
                       type="text"
                       name="name"
                       minLength={3}
@@ -244,15 +256,19 @@ const Register: React.FC = () => {
                       aria-invalid={!!fieldErrors.name}
                     />
                     {fieldErrors.name && (
-                      <p className="text-destructive text-sm">{fieldErrors.name}</p>
+                      <FieldError>{fieldErrors.name}</FieldError>
                     )}
-                  </div>
+                  </Field>
 
-                  <div className="flex flex-col gap-2">
-                    <Label className="flex items-center gap-2">
+                  <Field data-invalid={!!fieldErrors.lastName}>
+                    <FieldLabel
+                      htmlFor="lastName"
+                      className="flex items-center gap-2"
+                    >
                       <FaUser /> Apellidos
-                    </Label>
+                    </FieldLabel>
                     <Input
+                      id="lastName"
                       type="text"
                       name="lastName"
                       minLength={3}
@@ -262,22 +278,21 @@ const Register: React.FC = () => {
                       aria-invalid={!!fieldErrors.lastName}
                     />
                     {fieldErrors.lastName && (
-                      <p className="text-destructive text-sm">
-                        {fieldErrors.lastName}
-                      </p>
+                      <FieldError>{fieldErrors.lastName}</FieldError>
                     )}
-                  </div>
-                </>
+                  </Field>
+                </FieldGroup>
               )}
 
               {/* Paso 2: Datos de contacto y selección */}
               {step === 2 && (
-                <>
-                  <div className="flex flex-col gap-2">
-                    <Label className="flex items-center gap-2">
+                <FieldGroup>
+                  <Field data-invalid={!!fieldErrors.email}>
+                    <FieldLabel htmlFor="email" className="flex items-center gap-2">
                       <FaEnvelope /> Correo Electrónico
-                    </Label>
+                    </FieldLabel>
                     <Input
+                      id="email"
                       type="email"
                       name="email"
                       value={formData.email}
@@ -285,16 +300,14 @@ const Register: React.FC = () => {
                       aria-invalid={!!fieldErrors.email}
                     />
                     {fieldErrors.email && (
-                      <p className="text-destructive text-sm">
-                        {fieldErrors.email}
-                      </p>
+                      <FieldError>{fieldErrors.email}</FieldError>
                     )}
-                  </div>
+                  </Field>
 
-                  <div className="flex flex-col gap-2">
-                    <Label className="flex items-center gap-2">
+                  <Field data-invalid={!!fieldErrors.sexo}>
+                    <FieldLabel htmlFor="sexo" className="flex items-center gap-2">
                       <FaGenderless /> Sexo
-                    </Label>
+                    </FieldLabel>
                     <Select
                       onValueChange={(value) =>
                         handleInputChange({
@@ -303,7 +316,7 @@ const Register: React.FC = () => {
                       }
                       value={formData.sexo}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="sexo">
                         <SelectValue placeholder="Selecciona tu sexo" />
                       </SelectTrigger>
                       <SelectContent>
@@ -312,16 +325,17 @@ const Register: React.FC = () => {
                       </SelectContent>
                     </Select>
                     {fieldErrors.sexo && (
-                      <p className="text-destructive text-sm">
-                        {fieldErrors.sexo}
-                      </p>
+                      <FieldError>{fieldErrors.sexo}</FieldError>
                     )}
-                  </div>
+                  </Field>
 
-                  <div className="flex flex-col gap-2">
-                    <Label className="flex items-center gap-2">
+                  <Field data-invalid={!!fieldErrors.tipo_usuario}>
+                    <FieldLabel
+                      htmlFor="tipo_usuario"
+                      className="flex items-center gap-2"
+                    >
                       <FaUserTie /> Tipo de Usuario
-                    </Label>
+                    </FieldLabel>
                     <Select
                       onValueChange={(value) =>
                         handleInputChange({
@@ -330,7 +344,7 @@ const Register: React.FC = () => {
                       }
                       value={formData.tipo_usuario}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="tipo_usuario">
                         <SelectValue placeholder="Selecciona el tipo de usuario" />
                       </SelectTrigger>
                       <SelectContent>
@@ -339,91 +353,89 @@ const Register: React.FC = () => {
                       </SelectContent>
                     </Select>
                     {fieldErrors.tipo_usuario && (
-                      <p className="text-destructive text-sm">
-                        {fieldErrors.tipo_usuario}
-                      </p>
+                      <FieldError>{fieldErrors.tipo_usuario}</FieldError>
                     )}
-                  </div>
-                </>
+                  </Field>
+                </FieldGroup>
               )}
 
               {/* Paso 3: Contraseñas */}
               {step === 3 && (
-                <>
-                  <div className="flex flex-col gap-2">
-                    <Label className="flex items-center gap-2">
+                <FieldGroup>
+                  <Field data-invalid={!!fieldErrors.password}>
+                    <FieldLabel
+                      htmlFor="password"
+                      className="flex items-center gap-2"
+                    >
                       <FaLock /> Contraseña
-                    </Label>
-                    <div className="relative">
-                      <Input
+                    </FieldLabel>
+                    <InputGroup>
+                      <InputGroupInput
+                        id="password"
                         type={showPassword ? "text" : "password"}
                         name="password"
-                        className="pr-10"
                         value={formData.password}
                         minLength={8}
                         maxLength={15}
                         onChange={handleInputChange}
                         aria-invalid={!!fieldErrors.password}
                       />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={togglePasswordVisibility}
-                        className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
-                        aria-label={
-                          showPassword
-                            ? "Ocultar contraseña"
-                            : "Mostrar contraseña"
-                        }
-                      >
-                        {showPassword ? <EyeOff /> : <Eye />}
-                      </Button>
-                    </div>
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupButton
+                          size="icon-xs"
+                          onClick={togglePasswordVisibility}
+                          aria-label={
+                            showPassword
+                              ? "Ocultar contraseña"
+                              : "Mostrar contraseña"
+                          }
+                        >
+                          {showPassword ? <EyeOff /> : <Eye />}
+                        </InputGroupButton>
+                      </InputGroupAddon>
+                    </InputGroup>
                     {fieldErrors.password && (
-                      <p className="text-destructive text-sm">
-                        {fieldErrors.password}
-                      </p>
+                      <FieldError>{fieldErrors.password}</FieldError>
                     )}
-                  </div>
+                  </Field>
 
-                  <div className="flex flex-col gap-2">
-                    <Label className="flex items-center gap-2">
+                  <Field data-invalid={!!fieldErrors.repeatPassword}>
+                    <FieldLabel
+                      htmlFor="repeatPassword"
+                      className="flex items-center gap-2"
+                    >
                       <FaLock /> Repetir Contraseña
-                    </Label>
-                    <div className="relative">
-                      <Input
+                    </FieldLabel>
+                    <InputGroup>
+                      <InputGroupInput
+                        id="repeatPassword"
                         type={showRepeatPassword ? "text" : "password"}
                         name="repeatPassword"
-                        className="pr-10"
                         value={formData.repeatPassword}
                         minLength={8}
                         maxLength={15}
                         onChange={handleInputChange}
                         aria-invalid={!!fieldErrors.repeatPassword}
                       />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={toggleRepeatPasswordVisibility}
-                        className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
-                        aria-label={
-                          showRepeatPassword
-                            ? "Ocultar contraseña"
-                            : "Mostrar contraseña"
-                        }
-                      >
-                        {showRepeatPassword ? <EyeOff /> : <Eye />}
-                      </Button>
-                    </div>
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupButton
+                          size="icon-xs"
+                          onClick={toggleRepeatPasswordVisibility}
+                          aria-label={
+                            showRepeatPassword
+                              ? "Ocultar contraseña"
+                              : "Mostrar contraseña"
+                          }
+                        >
+                          {showRepeatPassword ? <EyeOff /> : <Eye />}
+                        </InputGroupButton>
+                      </InputGroupAddon>
+                    </InputGroup>
                     {fieldErrors.repeatPassword && (
-                      <p className="text-destructive text-sm">
-                        {fieldErrors.repeatPassword}
-                      </p>
+                      <FieldError>{fieldErrors.repeatPassword}</FieldError>
                     )}
-                  </div>
-                </>
+                  </Field>
+                </FieldGroup>
               )}
 
               {/* Navegación entre pasos */}
@@ -447,7 +459,8 @@ const Register: React.FC = () => {
                   <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-emerald-600 hover:bg-emerald-700"
+                    variant="success"
+                    className="w-full"
                   >
                     {isSubmitting ? "Registrando..." : "Registrarse"}
                   </Button>

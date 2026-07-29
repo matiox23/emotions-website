@@ -10,8 +10,16 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from "@/components/ui/empty";
 import Pagination from "@/components/Pagination";
 import { motion } from "framer-motion";
+import { Users } from "lucide-react";
 import { getAllStudents, Student } from "@/services/getAllStudents";
 
 const containerVariants = {
@@ -76,14 +84,14 @@ export default function StudentsTab() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="flex flex-col gap-6 p-6 bg-muted/30 min-h-screen"
+      className="flex flex-col gap-6"
     >
-      <motion.h2
-        variants={itemVariants}
-        className="text-3xl font-bold text-primary"
-      >
-        Estudiantes Registrados
-      </motion.h2>
+      <motion.div variants={itemVariants}>
+        <p className="text-sm text-muted-foreground">
+          {students.length} persona{students.length === 1 ? "" : "s"}{" "}
+          registrada{students.length === 1 ? "" : "s"} en la plataforma.
+        </p>
+      </motion.div>
 
       {isLoading ? (
         <div className="flex flex-col gap-2">
@@ -91,25 +99,46 @@ export default function StudentsTab() {
             <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
+      ) : students.length === 0 ? (
+        <motion.div variants={itemVariants}>
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Users />
+              </EmptyMedia>
+              <EmptyTitle>No hay estudiantes registrados</EmptyTitle>
+              <EmptyDescription>
+                Cuando se registren estudiantes o profesores, aparecerán
+                aquí.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </motion.div>
       ) : (
         <motion.div variants={itemVariants} className="flex flex-col gap-4">
-          <Card className="overflow-hidden transition-shadow duration-300 hover:shadow-lg">
-            <CardContent className="p-0">
+          <Card className="overflow-hidden transition-shadow duration-300 hover:shadow-md">
+            <CardContent className="p-0 overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted hover:bg-muted">
-                    <TableHead>Código Estudiante</TableHead>
-                    <TableHead>Nombre Completo</TableHead>
-                    <TableHead>Correo Electrónico</TableHead>
-                    <TableHead>Tipo de Usuario</TableHead>
+                    <TableHead>Código</TableHead>
+                    <TableHead>Nombre completo</TableHead>
+                    <TableHead>Correo electrónico</TableHead>
+                    <TableHead>Tipo de usuario</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {currentStudents.map((student) => (
                     <TableRow key={student.id}>
-                      <TableCell>{`000000000${student.id}`}</TableCell>
-                      <TableCell>{student.nombre}</TableCell>
-                      <TableCell>{student.correo}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {`ID-${String(student.id).padStart(6, "0")}`}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {student.nombre}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {student.correo}
+                      </TableCell>
                       <TableCell>
                         <Badge
                           variant={
@@ -130,11 +159,13 @@ export default function StudentsTab() {
             </CardContent>
           </Card>
 
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          )}
         </motion.div>
       )}
     </motion.div>
