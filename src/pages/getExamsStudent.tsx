@@ -79,6 +79,7 @@ export default function VerExamenes() {
   const {
     status: challengeStatus,
     pattern: challengePattern,
+    failCount: challengeFailCount,
     start: startLivenessChallenge,
     reset: resetLivenessChallenge,
   } = useLivenessChallenge({ videoRef });
@@ -336,14 +337,23 @@ export default function VerExamenes() {
           {/* Antes de ver las preguntas hay que validar la identidad con la
               cámara y completar un patrón de movimiento aleatorio. */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-xl font-bold">
-                Verificación de identidad
-              </CardTitle>
-              <CardDescription>
-                Debes validar tu identidad antes de ver las preguntas de{" "}
-                <span className="font-medium">{selectedExam.titulo}</span>.
-              </CardDescription>
+            <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+              <div>
+                <CardTitle className="text-xl font-bold">
+                  Verificación de identidad
+                </CardTitle>
+                <CardDescription className="mt-1">
+                  Debes validar tu identidad antes de ver las preguntas de{" "}
+                  <span className="font-medium">{selectedExam.titulo}</span>.
+                </CardDescription>
+              </div>
+              {challengeFailCount > 0 && (
+                <Badge variant="destructive" className="shrink-0">
+                  {challengeFailCount} intento
+                  {challengeFailCount === 1 ? "" : "s"} fallido
+                  {challengeFailCount === 1 ? "" : "s"}
+                </Badge>
+              )}
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {error && (

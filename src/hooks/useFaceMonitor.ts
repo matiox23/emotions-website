@@ -3,8 +3,10 @@ import type { IPoint } from "face-api.js";
 import { loadFaceApiModels, type FaceApiModule } from "@/lib/faceapi";
 import {
   createBlinkDetector,
+  drawFaceMesh,
   getEyeAspectRatio,
   getHorizontalOffsetRatio,
+  lerpPositions,
 } from "@/lib/faceGeometry";
 
 const DETECTION_INTERVAL_MS = 250;
@@ -97,6 +99,14 @@ export function useFaceMonitor({
     null
   );
   const lastDetectionAtRef = useRef<number | null>(null);
+  const processingRef = useRef(false);
+
+  // Posiciones para animar la máscara a 60fps entre detecciones reales
+  // (que solo llegan cada DETECTION_INTERVAL_MS): en vez de saltar de una
+  // posición a la siguiente, se interpola entre la última y la nueva.
+  const prevPositionsRef = useRef<IPoint[] | null>(null);
+  const targetPositionsRef = useRef<IPoint[] | null>(null);
+  const transitionStartRef = useRef(0);
 
   // Estado del detector de parpadeo.
   const blinkDetectorRef = useRef(createBlinkDetector());
@@ -223,104 +233,149 @@ export function useFaceMonitor({
     };
 
     const tick = async () => {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      if (!video || !canvas || video.readyState < 2) return;
+      // detectSingleFace es async y puede tardar más que el intervalo en
+      // equipos lentos; sin este guard se acumulan llamadas superpuestas
+      // que compiten por CPU y terminan haciendo la máscara menos fluida,
+      // no más.
+      if (processingRef.current) return;
+      processingRef.current = true;
 
-      const displaySize = {
-        width: video.videoWidth,
-        height: video.videoHeight,
-      };
-      if (displaySize.width === 0 || displaySize.height === 0) return;
+      try {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        if (!video || !canvas || video.readyState < 2) return;
 
-      const detection = await faceapi
-        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-        .withFaceLandmarks();
+        const displaySize = {
+          width: video.videoWidth,
+          height: video.videoHeight,
+        };
+        if (displaySize.width === 0 || displaySize.height === 0) return;
 
-      if (cancelled) return;
+        const detection = await faceapi
+          .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+          .withFaceLandmarks();
 
-      // matchDimensions reasigna canvas.width/height, lo que el navegador
-      // trata como un resize y borra el contenido del canvas aunque el
-      // tamaño no haya cambiado. Solo se llama cuando realmente cambia,
-      // para no parpadear la máscara en cada ciclo de detección.
-      const lastSize = lastMatchedSizeRef.current;
-      if (
-        !lastSize ||
-        lastSize.width !== displaySize.width ||
-        lastSize.height !== displaySize.height
-      ) {
-        faceapi.matchDimensions(canvas, displaySize);
-        lastMatchedSizeRef.current = displaySize;
-      }
+        if (cancelled) return;
 
-      if (!detection) {
-        // Un solo frame sin rostro (parpadeo, giro rápido) no borra la
-        // máscara de inmediato: se conserva el último dibujo mientras la
-        // ausencia no se sostenga por MISS_TOLERANCE_MS.
-        const sinceLastDetection = lastDetectionAtRef.current
-          ? Date.now() - lastDetectionAtRef.current
-          : Infinity;
-        if (sinceLastDetection >= MISS_TOLERANCE_MS) {
-          canvas
-            .getContext("2d")
-            ?.clearRect(0, 0, canvas.width, canvas.height);
-          setFaceDetected(false);
-          setIsLookingAtScreen(false);
-          // Sin rostro no hay señal de liveness que evaluar: se reinician
-          // los relojes en vez de acumular tiempo "sin parpadeo" contra
-          // alguien que ni siquiera está frente a la cámara.
-          lastBlinkAtRef.current = null;
-          blinkDetector.reset();
-          spoofWarnedRef.current = false;
-          setIsLikelySpoof(false);
-          nextChallengeAtRef.current = null;
-          challengeActiveSinceRef.current = null;
+        // matchDimensions reasigna canvas.width/height, lo que el navegador
+        // trata como un resize y borra el contenido del canvas aunque el
+        // tamaño no haya cambiado. Solo se llama cuando realmente cambia,
+        // para no parpadear la máscara en cada ciclo de detección.
+        const lastSize = lastMatchedSizeRef.current;
+        if (
+          !lastSize ||
+          lastSize.width !== displaySize.width ||
+          lastSize.height !== displaySize.height
+        ) {
+          faceapi.matchDimensions(canvas, displaySize);
+          lastMatchedSizeRef.current = displaySize;
         }
-        handleLookAway();
-        return;
-      }
 
-      const now = Date.now();
-      lastDetectionAtRef.current = now;
-      const resized = faceapi.resizeResults(detection, displaySize);
-      canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
-      const color = maskColorRef.current;
-      new faceapi.draw.DrawFaceLandmarks(
-        resized.landmarks,
-        color ? { lineColor: color, pointColor: color } : undefined
-      ).draw(canvas);
+        if (!detection) {
+          // Un solo frame sin rostro (parpadeo, giro rápido) no borra la
+          // máscara de inmediato: se conserva el último dibujo mientras la
+          // ausencia no se sostenga por MISS_TOLERANCE_MS.
+          const sinceLastDetection = lastDetectionAtRef.current
+            ? Date.now() - lastDetectionAtRef.current
+            : Infinity;
+          if (sinceLastDetection >= MISS_TOLERANCE_MS) {
+            setFaceDetected(false);
+            setIsLookingAtScreen(false);
+            prevPositionsRef.current = null;
+            targetPositionsRef.current = null;
+            // Sin rostro no hay señal de liveness que evaluar: se reinician
+            // los relojes en vez de acumular tiempo "sin parpadeo" contra
+            // alguien que ni siquiera está frente a la cámara.
+            lastBlinkAtRef.current = null;
+            blinkDetector.reset();
+            spoofWarnedRef.current = false;
+            setIsLikelySpoof(false);
+            nextChallengeAtRef.current = null;
+            challengeActiveSinceRef.current = null;
+          }
+          handleLookAway();
+          return;
+        }
 
-      const positions = resized.landmarks.positions;
-      const offsetRatio = getHorizontalOffsetRatio(positions);
-      const lookingAtScreen = offsetRatio < LOOK_AWAY_OFFSET_THRESHOLD;
-      setFaceDetected(true);
-      setIsLookingAtScreen(lookingAtScreen);
+        const now = Date.now();
+        lastDetectionAtRef.current = now;
+        const resized = faceapi.resizeResults(detection, displaySize);
+        const positions = resized.landmarks.positions;
 
-      trackBlink(positions, now);
+        // El siguiente cuadro de animación interpola desde donde iba la
+        // máscara (no desde la detección anterior), para que el cambio de
+        // color por ejemplo no produzca un salto visible.
+        prevPositionsRef.current = targetPositionsRef.current ?? positions;
+        targetPositionsRef.current = positions;
+        transitionStartRef.current = now;
 
-      const challengeWasActive = challengeActiveSinceRef.current !== null;
-      trackChallenge(offsetRatio, now);
+        const offsetRatio = getHorizontalOffsetRatio(positions);
+        const lookingAtScreen = offsetRatio < LOOK_AWAY_OFFSET_THRESHOLD;
+        setFaceDetected(true);
+        setIsLookingAtScreen(lookingAtScreen);
 
-      // Mientras el reto de giro está activo se espera que el usuario mire
-      // fuera de cámara a propósito: no tiene sentido dispararle además el
-      // aviso de "mirá la pantalla" por el mismo movimiento.
-      if (challengeWasActive || challengeActiveSinceRef.current !== null) {
-        lookAwaySinceRef.current = null;
-      } else if (lookingAtScreen) {
-        handleLookBack();
-      } else {
-        handleLookAway();
+        trackBlink(positions, now);
+
+        const challengeWasActive = challengeActiveSinceRef.current !== null;
+        trackChallenge(offsetRatio, now);
+
+        // Mientras el reto de giro está activo se espera que el usuario mire
+        // fuera de cámara a propósito: no tiene sentido dispararle además el
+        // aviso de "mirá la pantalla" por el mismo movimiento.
+        if (challengeWasActive || challengeActiveSinceRef.current !== null) {
+          lookAwaySinceRef.current = null;
+        } else if (lookingAtScreen) {
+          handleLookBack();
+        } else {
+          handleLookAway();
+        }
+      } finally {
+        processingRef.current = false;
       }
     };
+
+    // Dibuja cada cuadro de animación (~60fps) interpolando entre la última
+    // detección real y la nueva, en vez de esperar a la próxima detección
+    // cada DETECTION_INTERVAL_MS para redibujar — eso es lo que hacía que
+    // la máscara se viera "a saltos".
+    let rafId: number;
+    const drawFrame = () => {
+      const canvas = canvasRef.current;
+      const target = targetPositionsRef.current;
+      const ctx = canvas?.getContext("2d");
+      if (ctx && canvas) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (target) {
+          const prev = prevPositionsRef.current ?? target;
+          const t = Math.min(
+            1,
+            Math.max(0, (Date.now() - transitionStartRef.current) / DETECTION_INTERVAL_MS)
+          );
+          const interpolated = lerpPositions(prev, target, t);
+          const color = maskColorRef.current;
+          drawFaceMesh(
+            ctx,
+            interpolated,
+            color ? { lineColor: color, pointColor: color } : undefined
+          );
+        }
+      }
+      rafId = requestAnimationFrame(drawFrame);
+    };
+    rafId = requestAnimationFrame(drawFrame);
 
     const intervalId = setInterval(tick, DETECTION_INTERVAL_MS);
     return () => {
       cancelled = true;
       clearInterval(intervalId);
+      cancelAnimationFrame(rafId);
       lookAwaySinceRef.current = null;
       isWarningRef.current = false;
       lastMatchedSizeRef.current = null;
       lastDetectionAtRef.current = null;
+      processingRef.current = false;
+      prevPositionsRef.current = null;
+      targetPositionsRef.current = null;
       blinkDetector.reset();
       lastBlinkAtRef.current = null;
       spoofWarnedRef.current = false;

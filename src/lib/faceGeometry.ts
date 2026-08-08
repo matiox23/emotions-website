@@ -122,3 +122,87 @@ export function createBlinkDetector(closedRatio = 0.78) {
     },
   };
 }
+
+/**
+ * Interpola linealmente entre dos sets de landmarks (mismo largo y orden).
+ * Se usa para animar la máscara punto a punto entre dos detecciones reales,
+ * en vez de saltar de una posición a la siguiente cada vez que llega un
+ * resultado nuevo del modelo.
+ */
+export function lerpPositions(
+  from: IPoint[],
+  to: IPoint[],
+  t: number
+): IPoint[] {
+  return to.map((p, i) => {
+    const start = from[i] ?? p;
+    return {
+      x: start.x + (p.x - start.x) * t,
+      y: start.y + (p.y - start.y) * t,
+    };
+  });
+}
+
+interface DrawFaceMeshOptions {
+  lineColor?: string;
+  pointColor?: string;
+  lineWidth?: number;
+  pointSize?: number;
+}
+
+function drawContour(
+  ctx: CanvasRenderingContext2D,
+  points: IPoint[],
+  isClosed = false
+) {
+  ctx.beginPath();
+  points.slice(1).forEach((point, prevIdx) => {
+    const from = points[prevIdx];
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(point.x, point.y);
+  });
+  if (isClosed) {
+    const from = points[points.length - 1];
+    const to = points[0];
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+  }
+  ctx.stroke();
+}
+
+/**
+ * Dibuja la malla de 68 landmarks directamente sobre un contexto 2D, igual
+ * que face-api.js's drawFaceLandmarks, pero operando sobre un array de
+ * puntos plano en vez de una instancia de FaceLandmarks68 — así puede
+ * recibir posiciones interpoladas cuadro a cuadro en vez de solo los
+ * resultados crudos de cada detección.
+ */
+export function drawFaceMesh(
+  ctx: CanvasRenderingContext2D,
+  positions: IPoint[],
+  options: DrawFaceMeshOptions = {}
+) {
+  const {
+    lineColor = "rgba(0, 255, 255, 1)",
+    pointColor = "rgba(255, 0, 255, 1)",
+    lineWidth = 1,
+    pointSize = 2,
+  } = options;
+
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = lineWidth;
+  drawContour(ctx, positions.slice(0, 17)); // mandíbula
+  drawContour(ctx, positions.slice(17, 22)); // ceja derecha
+  drawContour(ctx, positions.slice(22, 27)); // ceja izquierda
+  drawContour(ctx, positions.slice(27, 36)); // nariz
+  drawContour(ctx, positions.slice(36, 42), true); // ojo derecho
+  drawContour(ctx, positions.slice(42, 48), true); // ojo izquierdo
+  drawContour(ctx, positions.slice(48, 68), true); // boca
+
+  ctx.fillStyle = pointColor;
+  positions.forEach((p) => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, pointSize, 0, 2 * Math.PI);
+    ctx.fill();
+  });
+}

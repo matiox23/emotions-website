@@ -40,6 +40,9 @@ interface UseLivenessChallengeOptions {
 interface LivenessChallengeState {
   status: LivenessChallengeStatus;
   pattern: LivenessPattern | null;
+  /** Cantidad de veces que el reto se marcó como fallido (movimiento no
+   * detectado a tiempo) desde el último reset(). */
+  failCount: number;
   start: () => void;
   reset: () => void;
 }
@@ -49,6 +52,7 @@ export function useLivenessChallenge({
 }: UseLivenessChallengeOptions): LivenessChallengeState {
   const [status, setStatus] = useState<LivenessChallengeStatus>("idle");
   const [pattern, setPattern] = useState<LivenessPattern | null>(null);
+  const [failCount, setFailCount] = useState(0);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedAtRef = useRef<number | null>(null);
@@ -77,6 +81,7 @@ export function useLivenessChallenge({
     processingRef.current = false;
     setStatus("idle");
     setPattern(null);
+    setFailCount(0);
   }, [stopInterval]);
 
   const start = useCallback(() => {
@@ -134,6 +139,7 @@ export function useLivenessChallenge({
             if (elapsed >= CHALLENGE_TIMEOUT_MS) {
               stopInterval();
               setStatus("failed");
+              setFailCount((count) => count + 1);
               return;
             }
 
@@ -211,5 +217,5 @@ export function useLivenessChallenge({
 
   useEffect(() => stopInterval, [stopInterval]);
 
-  return { status, pattern, start, reset };
+  return { status, pattern, failCount, start, reset };
 }
