@@ -147,7 +147,7 @@ export default function VerExamenes() {
         // El autoplay puede rechazarse; el atributo muted lo evita.
       });
     }
-  }, [stream, isCameraOn, selectedExam]);
+  }, [stream, isCameraOn, selectedExam, examUnlocked]);
 
   useEffect(() => {
     const fetchExamenes = async () => {
@@ -331,7 +331,95 @@ export default function VerExamenes() {
         </DialogContent>
       </Dialog>
 
-      {selectedExam ? (
+      {selectedExam && !examUnlocked ? (
+        <div className="w-full max-w-2xl">
+          {/* Antes de ver las preguntas hay que validar la identidad con la
+              cámara y completar un patrón de movimiento aleatorio. */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl font-bold">
+                Verificación de identidad
+              </CardTitle>
+              <CardDescription>
+                Debes validar tu identidad antes de ver las preguntas de{" "}
+                <span className="font-medium">{selectedExam.titulo}</span>.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {error && (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <div className="relative overflow-hidden rounded-lg border bg-black aspect-video">
+                {isCameraOn ? (
+                  <>
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="h-full w-full object-cover"
+                    />
+                    <canvas
+                      ref={maskCanvasRef}
+                      className="absolute inset-0 h-full w-full object-cover pointer-events-none"
+                    />
+                  </>
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center p-4 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      Activa la cámara para comenzar la verificación.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {!isCameraOn ? (
+                <Button onClick={startCamera}>Activar Cámara</Button>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {challengeStatus === "idle" && (
+                    <Button onClick={startLivenessChallenge}>
+                      Iniciar Examen
+                    </Button>
+                  )}
+                  {challengeStatus === "loading" && (
+                    <p className="text-sm text-muted-foreground">
+                      Cargando verificación…
+                    </p>
+                  )}
+                  {challengeStatus === "active" && challengePattern && (
+                    <p className="text-sm font-medium">
+                      {challengePattern.instruction}
+                    </p>
+                  )}
+                  {challengeStatus === "failed" && (
+                    <>
+                      <Alert variant="destructive">
+                        <AlertDescription>
+                          No se detectó el movimiento a tiempo. Intenta de
+                          nuevo.
+                        </AlertDescription>
+                      </Alert>
+                      <Button onClick={startLivenessChallenge}>
+                        Reintentar
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
+
+              <Separator />
+
+              <Button variant="outline" onClick={handleBackToList}>
+                Volver a la Lista
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      ) : selectedExam && examUnlocked ? (
         <div className="w-full max-w-3xl">
           {/* Contenedor de Preguntas */}
           <Card>
@@ -357,58 +445,6 @@ export default function VerExamenes() {
                 </Alert>
               )}
 
-              {!isCameraOn && (
-                <Alert>
-                  <AlertDescription>
-                    Activa la cámara para poder enviar tus respuestas.
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {isCameraOn && !examUnlocked && (
-                <Card className="border-dashed">
-                  <CardHeader>
-                    <CardTitle className="text-base">
-                      Verificación de presencia
-                    </CardTitle>
-                    <CardDescription>
-                      Antes de responder, completa un movimiento para
-                      confirmar que estás frente a la cámara.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-3">
-                    {challengeStatus === "idle" && (
-                      <Button onClick={startLivenessChallenge}>
-                        Iniciar Examen
-                      </Button>
-                    )}
-                    {challengeStatus === "loading" && (
-                      <p className="text-sm text-muted-foreground">
-                        Cargando verificación…
-                      </p>
-                    )}
-                    {challengeStatus === "active" && challengePattern && (
-                      <p className="text-sm font-medium">
-                        {challengePattern.instruction}
-                      </p>
-                    )}
-                    {challengeStatus === "failed" && (
-                      <>
-                        <Alert variant="destructive">
-                          <AlertDescription>
-                            No se detectó el movimiento a tiempo. Intenta de
-                            nuevo.
-                          </AlertDescription>
-                        </Alert>
-                        <Button onClick={startLivenessChallenge}>
-                          Reintentar
-                        </Button>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
               <div className="flex flex-col gap-6">
                 {selectedExam.preguntas.map((pregunta, index) => (
                   <FieldSet key={pregunta.id} className="gap-3">
@@ -428,7 +464,6 @@ export default function VerExamenes() {
                       onValueChange={(value) =>
                         handleOptionChange(pregunta.id, Number(value))
                       }
-                      disabled={!isCameraOn || !examUnlocked}
                       className="gap-2"
                     >
                       {pregunta.opciones_respuesta.map((opcion) => (
@@ -453,11 +488,7 @@ export default function VerExamenes() {
               <Separator />
 
               <div className="flex gap-3">
-                <Button
-                  onClick={handleSubmit}
-                  disabled={!isCameraOn || !examUnlocked}
-                  variant="success"
-                >
+                <Button onClick={handleSubmit} variant="success">
                   Enviar Respuestas
                 </Button>
                 <Button variant="outline" onClick={handleBackToList}>
