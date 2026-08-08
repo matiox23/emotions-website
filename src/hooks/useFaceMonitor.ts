@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { IPoint } from "face-api.js";
 import { loadFaceApiModels, type FaceApiModule } from "@/lib/faceapi";
+import {
+  createBlinkDetector,
+  getEyeAspectRatio,
+  getHorizontalOffsetRatio,
+} from "@/lib/faceGeometry";
 
 const DETECTION_INTERVAL_MS = 250;
 const LOOK_AWAY_OFFSET_THRESHOLD = 0.25;
@@ -11,6 +16,21 @@ const LOOK_AWAY_GRACE_MS = 1500;
  * tras perder el rostro de forma sostenida. */
 const MISS_TOLERANCE_MS = DETECTION_INTERVAL_MS * 2.5;
 
+/** Si no se detecta ningún parpadeo durante este tiempo con un rostro
+ * presente de forma continua, es sospechoso de ser una foto/video estático
+ * en vez de una persona real (liveness check barato, sin modelo dedicado). */
+const NO_BLINK_TIMEOUT_MS = 15000;
+
+/** Cada cuánto se le pide al usuario un "reto" de movimiento (girar la
+ * cabeza) para confirmar que hay una persona real frente a la cámara. */
+const CHALLENGE_INTERVAL_MS = 45000;
+/** Tiempo que el usuario tiene para completar el reto antes de que se
+ * marque como fallido. */
+const CHALLENGE_DURATION_MS = 8000;
+/** El giro debe ser claramente mayor al umbral de "mirando a la pantalla"
+ * para no confundirse con un desvío casual de la mirada. */
+const CHALLENGE_OFFSET_THRESHOLD = 0.45;
+
 interface UseFaceMonitorOptions {
   videoRef: RefObject<HTMLVideoElement>;
   canvasRef: RefObject<HTMLCanvasElement>;
@@ -20,6 +40,21 @@ interface UseFaceMonitorOptions {
   onLookAway?: () => void;
   /** Se dispara cuando el usuario vuelve a mirar a la pantalla tras un aviso. */
   onLookBack?: () => void;
+  /** Se dispara cuando pasa mucho tiempo con rostro presente pero sin ningún
+   * parpadeo — señal de que podría tratarse de una foto o video en vez de
+   * una persona real. */
+  onSuspectedSpoof?: () => void;
+  /** Se dispara cuando se pide al usuario que gire la cabeza para confirmar
+   * que está presente. */
+  onChallengeStart?: () => void;
+  /** Se dispara con el resultado del reto (true si el usuario giró la
+   * cabeza a tiempo, false si expiró sin movimiento). */
+  onChallengeResult?: (passed: boolean) => void;
+  /** Color (CSS) de la malla y los puntos dibujados sobre el rostro. Permite
+   * que quien consume el hook la pinte de verde/rojo según el resultado de
+   * un reto de verificación externo. Por defecto usa los colores propios de
+   * face-api.js. */
+  maskColor?: string;
 }
 
 interface FaceMonitorState {
@@ -27,38 +62,8 @@ interface FaceMonitorState {
   error: string | null;
   faceDetected: boolean;
   isLookingAtScreen: boolean;
-}
-
-/**
- * Heurística geométrica de "mirada a cámara": face-api.js no incluye un
- * modelo de gaze/head-pose dedicado, así que se estima el giro horizontal
- * de la cabeza comparando la posición de la punta de la nariz (landmark 33)
- * contra el punto medio entre los ojos, normalizado por la distancia entre
- * ojos (para que la heurística no dependa de qué tan cerca está el rostro
- * de la cámara).
- */
-function isLookingAtCamera(positions: IPoint[]): boolean {
-  const leftEye = positions.slice(36, 42);
-  const rightEye = positions.slice(42, 48);
-  const noseTip = positions[33];
-
-  const centerOf = (points: IPoint[]) => ({
-    x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
-    y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
-  });
-
-  const leftEyeCenter = centerOf(leftEye);
-  const rightEyeCenter = centerOf(rightEye);
-  const eyeMidX = (leftEyeCenter.x + rightEyeCenter.x) / 2;
-  const faceWidth = Math.hypot(
-    rightEyeCenter.x - leftEyeCenter.x,
-    rightEyeCenter.y - leftEyeCenter.y
-  );
-
-  if (faceWidth === 0) return false;
-
-  const offsetRatio = Math.abs(noseTip.x - eyeMidX) / faceWidth;
-  return offsetRatio < LOOK_AWAY_OFFSET_THRESHOLD;
+  blinkCount: number;
+  isLikelySpoof: boolean;
 }
 
 export function useFaceMonitor({
@@ -67,23 +72,48 @@ export function useFaceMonitor({
   enabled,
   onLookAway,
   onLookBack,
+  onSuspectedSpoof,
+  onChallengeStart,
+  onChallengeResult,
+  maskColor,
 }: UseFaceMonitorOptions): FaceMonitorState {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [faceDetected, setFaceDetected] = useState(false);
   const [isLookingAtScreen, setIsLookingAtScreen] = useState(false);
+  const [blinkCount, setBlinkCount] = useState(0);
+  const [isLikelySpoof, setIsLikelySpoof] = useState(false);
 
   const faceapiRef = useRef<FaceApiModule | null>(null);
   const lookAwaySinceRef = useRef<number | null>(null);
   const isWarningRef = useRef(false);
   const onLookAwayRef = useRef(onLookAway);
   const onLookBackRef = useRef(onLookBack);
+  const onSuspectedSpoofRef = useRef(onSuspectedSpoof);
+  const onChallengeStartRef = useRef(onChallengeStart);
+  const onChallengeResultRef = useRef(onChallengeResult);
+  const maskColorRef = useRef(maskColor);
   const lastMatchedSizeRef = useRef<{ width: number; height: number } | null>(
     null
   );
   const lastDetectionAtRef = useRef<number | null>(null);
+
+  // Estado del detector de parpadeo.
+  const blinkDetectorRef = useRef(createBlinkDetector());
+  const lastBlinkAtRef = useRef<number | null>(null);
+  const spoofWarnedRef = useRef(false);
+
+  // Estado del reto de giro de cabeza.
+  const nextChallengeAtRef = useRef<number | null>(null);
+  const challengeActiveSinceRef = useRef<number | null>(null);
+  const challengeMaxOffsetRef = useRef(0);
+
   onLookAwayRef.current = onLookAway;
   onLookBackRef.current = onLookBack;
+  onSuspectedSpoofRef.current = onSuspectedSpoof;
+  onChallengeStartRef.current = onChallengeStart;
+  onChallengeResultRef.current = onChallengeResult;
+  maskColorRef.current = maskColor;
 
   useEffect(() => {
     let cancelled = false;
@@ -110,6 +140,7 @@ export function useFaceMonitor({
   useEffect(() => {
     if (!enabled || isLoading || error || !faceapiRef.current) return;
     const faceapi = faceapiRef.current;
+    const blinkDetector = blinkDetectorRef.current;
 
     let cancelled = false;
 
@@ -131,6 +162,63 @@ export function useFaceMonitor({
       if (isWarningRef.current) {
         isWarningRef.current = false;
         onLookBackRef.current?.();
+      }
+    };
+
+    /** Detecta transiciones cerrado -> abierto como un parpadeo y reinicia
+     * el contador de "sin parpadeo" que alimenta la sospecha de spoofing. */
+    const trackBlink = (positions: IPoint[], now: number) => {
+      const ear = getEyeAspectRatio(positions);
+      if (blinkDetector.update(ear)) {
+        lastBlinkAtRef.current = now;
+        spoofWarnedRef.current = false;
+        setIsLikelySpoof(false);
+        setBlinkCount((count) => count + 1);
+      }
+
+      if (lastBlinkAtRef.current === null) {
+        lastBlinkAtRef.current = now;
+      }
+      if (
+        !spoofWarnedRef.current &&
+        now - lastBlinkAtRef.current >= NO_BLINK_TIMEOUT_MS
+      ) {
+        spoofWarnedRef.current = true;
+        setIsLikelySpoof(true);
+        onSuspectedSpoofRef.current?.();
+      }
+    };
+
+    /** Pide periódicamente un giro de cabeza y verifica que el usuario lo
+     * complete a tiempo; una foto o video estático no puede reaccionar al
+     * reto. */
+    const trackChallenge = (offsetRatio: number, now: number) => {
+      if (nextChallengeAtRef.current === null) {
+        nextChallengeAtRef.current = now + CHALLENGE_INTERVAL_MS;
+        return;
+      }
+
+      if (challengeActiveSinceRef.current === null) {
+        if (now >= nextChallengeAtRef.current) {
+          challengeActiveSinceRef.current = now;
+          challengeMaxOffsetRef.current = 0;
+          onChallengeStartRef.current?.();
+        }
+        return;
+      }
+
+      challengeMaxOffsetRef.current = Math.max(
+        challengeMaxOffsetRef.current,
+        offsetRatio
+      );
+
+      const elapsed = now - challengeActiveSinceRef.current;
+      const passed = challengeMaxOffsetRef.current >= CHALLENGE_OFFSET_THRESHOLD;
+
+      if (passed || elapsed >= CHALLENGE_DURATION_MS) {
+        challengeActiveSinceRef.current = null;
+        nextChallengeAtRef.current = now + CHALLENGE_INTERVAL_MS;
+        onChallengeResultRef.current?.(passed);
       }
     };
 
@@ -178,21 +266,47 @@ export function useFaceMonitor({
             ?.clearRect(0, 0, canvas.width, canvas.height);
           setFaceDetected(false);
           setIsLookingAtScreen(false);
+          // Sin rostro no hay señal de liveness que evaluar: se reinician
+          // los relojes en vez de acumular tiempo "sin parpadeo" contra
+          // alguien que ni siquiera está frente a la cámara.
+          lastBlinkAtRef.current = null;
+          blinkDetector.reset();
+          spoofWarnedRef.current = false;
+          setIsLikelySpoof(false);
+          nextChallengeAtRef.current = null;
+          challengeActiveSinceRef.current = null;
         }
         handleLookAway();
         return;
       }
 
-      lastDetectionAtRef.current = Date.now();
+      const now = Date.now();
+      lastDetectionAtRef.current = now;
       const resized = faceapi.resizeResults(detection, displaySize);
       canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
-      faceapi.draw.drawFaceLandmarks(canvas, resized);
+      const color = maskColorRef.current;
+      new faceapi.draw.DrawFaceLandmarks(
+        resized.landmarks,
+        color ? { lineColor: color, pointColor: color } : undefined
+      ).draw(canvas);
 
-      const lookingAtScreen = isLookingAtCamera(resized.landmarks.positions);
+      const positions = resized.landmarks.positions;
+      const offsetRatio = getHorizontalOffsetRatio(positions);
+      const lookingAtScreen = offsetRatio < LOOK_AWAY_OFFSET_THRESHOLD;
       setFaceDetected(true);
       setIsLookingAtScreen(lookingAtScreen);
 
-      if (lookingAtScreen) {
+      trackBlink(positions, now);
+
+      const challengeWasActive = challengeActiveSinceRef.current !== null;
+      trackChallenge(offsetRatio, now);
+
+      // Mientras el reto de giro está activo se espera que el usuario mire
+      // fuera de cámara a propósito: no tiene sentido dispararle además el
+      // aviso de "mirá la pantalla" por el mismo movimiento.
+      if (challengeWasActive || challengeActiveSinceRef.current !== null) {
+        lookAwaySinceRef.current = null;
+      } else if (lookingAtScreen) {
         handleLookBack();
       } else {
         handleLookAway();
@@ -207,8 +321,20 @@ export function useFaceMonitor({
       isWarningRef.current = false;
       lastMatchedSizeRef.current = null;
       lastDetectionAtRef.current = null;
+      blinkDetector.reset();
+      lastBlinkAtRef.current = null;
+      spoofWarnedRef.current = false;
+      nextChallengeAtRef.current = null;
+      challengeActiveSinceRef.current = null;
     };
   }, [enabled, isLoading, error, videoRef, canvasRef]);
 
-  return { isLoading, error, faceDetected, isLookingAtScreen };
+  return {
+    isLoading,
+    error,
+    faceDetected,
+    isLookingAtScreen,
+    blinkCount,
+    isLikelySpoof,
+  };
 }

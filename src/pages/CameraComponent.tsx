@@ -6,6 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useFaceMonitor } from "@/hooks/useFaceMonitor";
 
 const GAZE_TOAST_ID = "gaze-warning-camera-component";
+const SPOOF_TOAST_ID = "spoof-warning-camera-component";
+const CHALLENGE_TOAST_ID = "challenge-camera-component";
 
 interface CameraComponentProps {
   onFaceDetected: (detected: boolean) => void;
@@ -55,6 +57,8 @@ export default function CameraComponent({
     onFaceDetected(false);
     setDetectionStatus("Cámara desactivada");
     toast.dismiss(GAZE_TOAST_ID);
+    toast.dismiss(SPOOF_TOAST_ID);
+    toast.dismiss(CHALLENGE_TOAST_ID);
   }, [onFaceDetected, setDetectionStatus]);
 
   const { isLoading, error: modelError, faceDetected } = useFaceMonitor({
@@ -66,6 +70,26 @@ export default function CameraComponent({
     },
     onLookBack: () => {
       toast.dismiss(GAZE_TOAST_ID);
+    },
+    onSuspectedSpoof: () => {
+      toast.error(
+        "No se detectó ningún parpadeo en varios segundos. Verifica que seas tú frente a la cámara.",
+        { id: SPOOF_TOAST_ID }
+      );
+    },
+    onChallengeStart: () => {
+      toast.message("Gira la cabeza hacia un lado y vuelve al centro para verificar tu presencia.", {
+        id: CHALLENGE_TOAST_ID,
+        duration: 8000,
+      });
+    },
+    onChallengeResult: (passed) => {
+      toast.dismiss(CHALLENGE_TOAST_ID);
+      if (!passed) {
+        toast.error("No se detectó el movimiento solicitado.", {
+          id: CHALLENGE_TOAST_ID,
+        });
+      }
     },
   });
 

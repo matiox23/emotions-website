@@ -44,9 +44,12 @@ import { enviarRespuestas, ResultadoRequest } from "@/services/sendResults";
 import { format } from "date-fns";
 import { analyzeEmotion } from "@/services/analyzeEmotions";
 import { useFaceMonitor } from "@/hooks/useFaceMonitor";
+import { useLivenessChallenge } from "@/hooks/useLivenessChallenge";
 import { useAuth } from "./auth/useAuth";
 
 const GAZE_TOAST_ID = "gaze-warning-get-exams-student";
+const SPOOF_TOAST_ID = "spoof-warning-get-exams-student";
+const CHALLENGE_TOAST_ID = "challenge-get-exams-student";
 
 interface Respuesta {
   preguntaId: number;
@@ -69,15 +72,62 @@ export default function VerExamenes() {
   const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const { user } = useAuth();
 
+  // Reto de verificación de presencia: un patrón de movimiento aleatorio
+  // (entre 5 posibles) que el alumno debe completar antes de poder
+  // responder el examen, además del monitoreo continuo de abajo.
+  const [examUnlocked, setExamUnlocked] = useState(false);
+  const {
+    status: challengeStatus,
+    pattern: challengePattern,
+    start: startLivenessChallenge,
+    reset: resetLivenessChallenge,
+  } = useLivenessChallenge({ videoRef });
+
+  useEffect(() => {
+    if (challengeStatus === "passed") {
+      setExamUnlocked(true);
+    }
+  }, [challengeStatus]);
+
+  // Verde mientras el reto se resuelve correctamente, rojo si falla; en
+  // cualquier otro momento se usan los colores por defecto de la malla.
+  const challengeMaskColor =
+    challengeStatus === "passed"
+      ? "#22c55e"
+      : challengeStatus === "failed"
+        ? "#ef4444"
+        : undefined;
+
   useFaceMonitor({
     videoRef,
     canvasRef: maskCanvasRef,
     enabled: isCameraOn,
+    maskColor: challengeMaskColor,
     onLookAway: () => {
       toast.warning("Debes mirar la pantalla", { id: GAZE_TOAST_ID });
     },
     onLookBack: () => {
       toast.dismiss(GAZE_TOAST_ID);
+    },
+    onSuspectedSpoof: () => {
+      toast.error(
+        "No se detectó ningún parpadeo en varios segundos. Verifica que seas tú frente a la cámara.",
+        { id: SPOOF_TOAST_ID }
+      );
+    },
+    onChallengeStart: () => {
+      toast.message("Gira la cabeza hacia un lado y vuelve al centro para verificar tu presencia.", {
+        id: CHALLENGE_TOAST_ID,
+        duration: 8000,
+      });
+    },
+    onChallengeResult: (passed) => {
+      toast.dismiss(CHALLENGE_TOAST_ID);
+      if (!passed) {
+        toast.error("No se detectó el movimiento solicitado.", {
+          id: CHALLENGE_TOAST_ID,
+        });
+      }
     },
   });
 
@@ -123,6 +173,8 @@ export default function VerExamenes() {
 
   const handleExamClick = (examen: Exam) => {
     setSelectedExam(examen);
+    setExamUnlocked(false);
+    resetLivenessChallenge();
     setRespuestas(
       examen.preguntas.map((pregunta) => ({
         preguntaId: pregunta.id,
@@ -151,6 +203,11 @@ export default function VerExamenes() {
 
     if (!isCameraOn) {
       setError("Debes activar la cámara para enviar las respuestas.");
+      return;
+    }
+
+    if (!examUnlocked) {
+      setError("Debes completar la verificación de presencia antes de enviar.");
       return;
     }
 
@@ -216,7 +273,11 @@ export default function VerExamenes() {
     stream?.getTracks().forEach((track) => track.stop());
     setStream(null);
     setIsCameraOn(false);
+    setExamUnlocked(false);
+    resetLivenessChallenge();
     toast.dismiss(GAZE_TOAST_ID);
+    toast.dismiss(SPOOF_TOAST_ID);
+    toast.dismiss(CHALLENGE_TOAST_ID);
   };
 
   const captureImage = async () => {
@@ -304,6 +365,50 @@ export default function VerExamenes() {
                 </Alert>
               )}
 
+              {isCameraOn && !examUnlocked && (
+                <Card className="border-dashed">
+                  <CardHeader>
+                    <CardTitle className="text-base">
+                      Verificación de presencia
+                    </CardTitle>
+                    <CardDescription>
+                      Antes de responder, completa un movimiento para
+                      confirmar que estás frente a la cámara.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-3">
+                    {challengeStatus === "idle" && (
+                      <Button onClick={startLivenessChallenge}>
+                        Iniciar Examen
+                      </Button>
+                    )}
+                    {challengeStatus === "loading" && (
+                      <p className="text-sm text-muted-foreground">
+                        Cargando verificación…
+                      </p>
+                    )}
+                    {challengeStatus === "active" && challengePattern && (
+                      <p className="text-sm font-medium">
+                        {challengePattern.instruction}
+                      </p>
+                    )}
+                    {challengeStatus === "failed" && (
+                      <>
+                        <Alert variant="destructive">
+                          <AlertDescription>
+                            No se detectó el movimiento a tiempo. Intenta de
+                            nuevo.
+                          </AlertDescription>
+                        </Alert>
+                        <Button onClick={startLivenessChallenge}>
+                          Reintentar
+                        </Button>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
               <div className="flex flex-col gap-6">
                 {selectedExam.preguntas.map((pregunta, index) => (
                   <FieldSet key={pregunta.id} className="gap-3">
@@ -323,7 +428,7 @@ export default function VerExamenes() {
                       onValueChange={(value) =>
                         handleOptionChange(pregunta.id, Number(value))
                       }
-                      disabled={!isCameraOn}
+                      disabled={!isCameraOn || !examUnlocked}
                       className="gap-2"
                     >
                       {pregunta.opciones_respuesta.map((opcion) => (
@@ -350,7 +455,7 @@ export default function VerExamenes() {
               <div className="flex gap-3">
                 <Button
                   onClick={handleSubmit}
-                  disabled={!isCameraOn}
+                  disabled={!isCameraOn || !examUnlocked}
                   variant="success"
                 >
                   Enviar Respuestas
@@ -364,7 +469,7 @@ export default function VerExamenes() {
 
           {/* Cámara flotante: fija en pantalla para que siga visible
               mientras el estudiante hace scroll por las preguntas. */}
-          <div className="fixed bottom-4 right-4 z-50 w-56 sm:w-64 overflow-hidden rounded-lg border bg-card shadow-lg">
+          <div className="fixed bottom-4 right-4 z-50 w-80 sm:w-96 overflow-hidden rounded-lg border bg-card shadow-lg">
             {isCameraOn ? (
               <div className="relative">
                 <video
@@ -372,7 +477,7 @@ export default function VerExamenes() {
                   autoPlay
                   playsInline
                   muted
-                  className="w-full h-40 sm:h-44 bg-black object-cover"
+                  className="w-full h-60 sm:h-72 bg-black object-cover"
                 />
                 <canvas
                   ref={maskCanvasRef}
